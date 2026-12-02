@@ -1,0 +1,217 @@
+# PROGRESS.md — CetakHub
+
+**Baseline:** PRD v1.1 | **Terakhir diperbarui:** 2026-12-02
+**Repositori target:** https://github.com/MaulanaFh/CetakHub
+**Branch lokal:** `main`
+**Database pengembangan:** `cetakhub`, koneksi `mysql` ke MariaDB lokal
+
+Status di bawah berdasarkan audit repository, pemeriksaan metadata database, dan hasil perintah pada 2 Desember 2026. `VERIFIED` berlaku untuk lingkup pemeriksaan yang disebutkan pada tiap baris.
+
+## 1. Legenda status
+
+| Status | Arti |
+|---|---|
+| UNKNOWN | Kondisi aktual belum diketahui/terkonfirmasi |
+| NOT_STARTED | Belum dikerjakan berdasarkan informasi yang ada |
+| IN_PROGRESS | Sedang dikerjakan |
+| IMPLEMENTED | Kode tersedia/dilaporkan tersedia; belum lulus verifikasi lengkap |
+| VERIFIED | Kriteria relevan telah diuji dengan bukti yang dicatat |
+| BLOCKED | Terhambat oleh kendala yang dicatat |
+
+## 2. Fondasi proyek dan database
+
+| Item | Status | Bukti/catatan |
+|---|---|---|
+| PHP, Laravel, Composer | VERIFIED | PHP CLI 8.2.12 dari XAMPP, Laravel 12.74.0, Composer 2.10.3. PHP aktual di bawah target 8.4 tetapi memenuhi `^8.2`; `composer check-platform-reqs` lulus pada `vendor` terpasang. PHPUnit 11.5.58 dan Pint 1.30.4 tercatat di lockfile. |
+| Node.js/npm dan dependensi frontend | VERIFIED | Node.js 26.13.0, npm 11.20.0, Vite 6.4.6, Tailwind CSS dan `@tailwindcss/vite` 4.3.5, `laravel-vite-plugin` 1.3.0, Axios 1.21.1, dan concurrently 9.2.5. `package-lock.json` versi 3 mengunci `@rollup/wasm-node` 4.69.2 sebagai Rollup untuk Vite. `npm.cmd ci` dengan `--engine-strict` lulus. |
+| Git lokal dan remote | VERIFIED | `main` lokal pada `ced808c`. `git ls-remote` mengonfirmasi `main` GitHub pada `6448851`. Staging kosong. Publikasi riwayat lokal menunggu klarifikasi data contoh lama. |
+| Koneksi pengembangan | VERIFIED | Driver Laravel `mysql` terhubung ke MariaDB 10.4.32 lokal pada database `cetakhub`; pembacaan status migrasi dan metadata berhasil. Server MySQL yang ditargetkan PRD belum diuji. |
+| Migration bawaan users, cache dan jobs | VERIFIED | Ketiganya `Ran` di batch 1, mencakup tabel infrastruktur seperti `sessions`, `password_reset_tokens`, `cache`, dan `jobs`. Metadata mengonfirmasi indeks unik pada `users.email`. |
+| Migration role users | VERIFIED | `2026_12_01_133030_add_role_to_users_table` berstatus `Ran` di batch 2. Kolom `role` berindeks dan migration lama memberi default `admin`. Aplikasi memvalidasi role memakai `App\Enums\Role`. |
+| Migration status akun | VERIFIED | `2026_12_02_000000_add_is_active_to_users_table` berstatus `Ran` di batch 3 pada MariaDB lokal. Kolom boolean baru default `true`, termasuk untuk akun yang sudah ada. |
+| Migration customers | VERIFIED | Migration awal tercatat di batch 2 dan penambahan `customers.deleted_at` pada batch 4. Telepon dan email tetap bisa digunakan pada pelanggan berbeda. |
+| Fondasi tabel `orders` | VERIFIED | Migration di batch 4. Metadata MariaDB lokal mengonfirmasi tabel InnoDB dengan tiga foreign key. Tes SQLite menguji status awal, relasi pelanggan historis dan pemblokiran arsip. |
+| `design_revisions` | VERIFIED | `php artisan migrate:status` menunjukkan migration sudah `Ran` di batch 5 pada MariaDB lokal. Relasi dan schema juga lulus di SQLite. |
+| `materials`, `order_materials`, `stock_movements`, `production_histories` | NOT_STARTED | Migration tabel ini masih tertunda. |
+| Prosedur akun awal Owner | VERIFIED | Berdasarkan konfirmasi pengguna, command `php artisan cetakhub:create-owner` berhasil membuat akun Owner awal dan login manual melalui browser berhasil. Skenario command juga lulus di SQLite. Panduan ada di README. |
+| Data demo MVP | NOT_STARTED | Seeder bawaan hanya memakai factory untuk satu akun contoh. Seeder tidak dijalankan pada database pengembangan. |
+| Isolasi database testing | VERIFIED | `phpunit.xml` memaksa SQLite `:memory:`, DB_URL kosong, cache/sesi array. Bootstrap memblokir konfigurasi cache dan target selain SQLite in-memory, lalu hanya mendaftarkan koneksi SQLite. Tes subprocess mengonfirmasi penolakan MySQL `cetakhub` dan pengalihan lewat DB_URL. |
+
+## 3. Status modul fungsional
+
+| ID | Modul | Status | Keterangan |
+|---|---|---|---|
+| FR-01 | Autentikasi | VERIFIED | Login sesi, pesan dan validasi Indonesia, batas lima percobaan per menit per email/IP, pemeriksaan akun aktif, logout POST dengan CSRF, serta ganti kata sandi telah diuji di SQLite. Route internal dilindungi dan route registrasi publik tidak tersedia. |
+| FR-02 | Manajemen pengguna dan RBAC | IMPLEMENTED | Fungsi akun dan policy Owner/Admin teruji di SQLite. Atas keputusan pengguna, pengujian request bersamaan terhadap Owner aktif terakhir pada MySQL/MariaDB terisolasi ditunda sampai tahap integration testing. |
+| FR-03 | Manajemen pelanggan | IMPLEMENTED | Daftar, detail, validasi, arsip/pulihkan, guard pesanan aktif dan policy teruji di SQLite. Daftar dan detail menjelaskan alasan arsip tidak tersedia saat ada pesanan aktif. Uji konkurensi MySQL/MariaDB ditunda ke tahap integration testing. |
+| FR-04 | Manajemen pesanan | IMPLEMENTED | Alur pesanan dan policy teruji di SQLite. Pengguna mengonfirmasi checklist manual Tahap 3B lulus. Penguncian spesifikasi kini memakai relasi revisi resmi. Transisi bahan dan produksi serta uji konkurensi InnoDB masih tertunda. |
+| FR-05 | Desain/revisi/persetujuan | IMPLEMENTED | Tes SQLite dan `Storage::fake` lulus, dan pengguna mengonfirmasi pengujian manual FR-05. Migration tercatat di batch 5. Uji konkurensi InnoDB tetap menunggu integration testing. |
+| FR-06 | Master persediaan | NOT_STARTED | Belum ada master bahan, saldo awal nol, stok rendah, atau arsip. |
+| FR-07 | Kebutuhan bahan/pergerakan stok | NOT_STARTED | Belum ada kebutuhan multi-bahan, pencatatan pergerakan, pengecekan/konfirmasi stok, atau transaksi dengan penguncian baris dan idempotensi. |
+| FR-08 | Produksi | NOT_STARTED | Belum ada antrean, transisi cetak–finishing–selesai, pengecekan desain dan bahan, atau riwayat. |
+| FR-09 | Dashboard | IN_PROGRESS | Dashboard dilindungi login dan memakai identitas sesi serta navigasi berdasarkan policy. Metrik menurut role, kartu statistik, dan perhitungan H+3 dan terlambat masih tertunda. Zona waktu aplikasi sudah `Asia/Jakarta`. |
+| FR-10 | Laporan | NOT_STARTED | Belum ada tabel laporan, filter, ringkasan, pagination, atau cakupan riwayat dan role. |
+
+### 3.1 Rincian Customer Management
+
+| Komponen | Status | Catatan |
+|---|---|---|
+| Tambah, ubah dan validasi | VERIFIED | Form Request bersama memvalidasi empat field, termasuk format telepon serta batas nama 255, telepon 20, email 255 dan alamat 1.000. Email dan alamat opsional. Telepon dan email boleh sama pada beberapa pelanggan. |
+| Daftar, detail, pencarian dan pagination | VERIFIED | Pencarian nama/telepon, filter aktif/diarsipkan dan pagination 15 baris mempertahankan parameter. Detail menampilkan kontak dan status berdasarkan policy. |
+| Arsip, pulihkan dan guard pesanan aktif | IMPLEMENTED | Soft delete dan pulihkan teruji di SQLite. Enam status aktif memblokir arsip. Status `completed` dan `cancelled` mengizinkan arsip dengan relasi historis tetap tersedia. Arsip dipulihkan sebelum diedit. Uji konkurensi InnoDB masih tertunda. |
+| Otorisasi route pelanggan | VERIFIED | Guest diarahkan ke login. Owner hanya membaca daftar dan detail termasuk arsip. Admin dapat mengelola. Role lain mendapat 403 untuk akses langsung pada data pelanggan yang ada. Route hard delete tidak tersedia. |
+
+## 4. UI, pengujian dan kesiapan demo
+
+| Area | Status | Bukti/catatan |
+|---|---|---|
+| Layout Blade dan navigasi | IN_PROGRESS | Login, dashboard, pengguna dan seluruh halaman pelanggan yang tersedia berbagi layout Vite. Topbar menampilkan nama, role dan logout. Sidebar memakai policy dan menunjuk ke modul yang tersedia. Navigasi akan bertambah saat modul berikutnya tersedia. |
+| Integrasi aset Vite pada layout | VERIFIED | Dashboard dan form tambah pelanggan mengembalikan HTTP 200 serta memuat CSS dan JS dari manifest hasil build aktual. Pengujian fallback tanpa aset dan penanda dev server sintetis juga sudah lulus. |
+| UI responsif, validasi dan flash message | IN_PROGRESS | Login responsif, layout menyesuaikan sidebar di layar sempit, pesan sukses terpusat, dan form akun memiliki error per field. Tampilan belum diperiksa di browser. |
+| Tes otomatis Tahap 1 | VERIFIED | `php artisan test --do-not-cache-result` lulus 29 tes dan 275 assertion di SQLite in-memory. Pint pada file PHP terkait dan `git diff --check` lulus. |
+| Integrasi lintas role dan konkurensi stok | NOT_STARTED | Belum ada tes integrasi PRD §9 atau tes row lock pada MySQL terisolasi. |
+| Build frontend | VERIFIED | `npm.cmd run build` pada checkpoint lulus dengan Vite 6.4.6 dan 61 modul. Manifest, CSS dan JavaScript terbentuk dengan override Rollup WebAssembly yang sama. |
+| Tes otomatis Tahap 4 | VERIFIED | Seluruh suite lulus 67 tes dan 861 assertion pada SQLite in-memory. Tes desain memakai file sintetis dan `Storage::fake`. Pint pada file PHP terkait, `git diff --check`, dan pemeriksaan middleware empat route desain lulus. |
+| Tes otomatis Tahap 3B | VERIFIED | Seluruh suite lulus 51 tes dan 686 assertion pada SQLite in-memory. Pint file terkait, `git diff --check`, dan pemeriksaan middleware route utama lulus. |
+| Tes otomatis Tahap 3 | VERIFIED | Seluruh suite lulus 48 tes dan 613 assertion pada SQLite in-memory. Pint pada file terkait dan `git diff --check` lulus. |
+| Tes otomatis Tahap 2 | VERIFIED | Seluruh suite lulus dengan 37 tes dan 401 assertion pada SQLite in-memory. Cakupan termasuk regresi autentikasi/RBAC dan pengujian pelanggan. Pint file PHP terkait dan `git diff --check` lulus. |
+| Dokumentasi demo dan review keamanan akhir | IN_PROGRESS | README memuat cara menjalankan command Owner awal. Dokumentasi demo lintas modul dan review akhir masih tertunda. |
+
+## 5. Tugas saat ini dan langkah berikutnya
+
+**Target berikutnya adalah FR-06 setelah checkpoint Git.** Siapkan master bahan untuk Inventory dengan saldo awal nol, satuan, dan batas minimum. Pertahankan perubahan saldo melalui pergerakan stok pada FR-07.
+
+1. Implementasikan FR-06 dan FR-07 berurutan. Siapkan master bahan sebelum kebutuhan manual dan konfirmasi pengeluaran atomik.
+2. Tambahkan FR-08 dengan antrean, tahapan tervalidasi, dan riwayat.
+3. Lengkapi dashboard dan laporan, lalu jalankan integrasi PRD §9 dan verifikasi konkurensi pada MySQL terisolasi sebelum demo.
+
+## 6. Kendala, asumsi, dan verifikasi tertunda
+
+- SQLite menguji hasil transaksi, penolakan perubahan akun terakhir dan pembacaan ulang pelaku yang role-nya telah berubah. SQLite tidak menguji perilaku `SELECT ... FOR UPDATE` InnoDB. Uji dengan dua koneksi MySQL/MariaDB terisolasi yang mencoba menonaktifkan atau menurunkan role satu sama lain dan pastikan minimal satu Owner tetap aktif.
+- Untuk FR-03, gunakan dua koneksi MySQL/MariaDB pada database khusus yang terpisah dari `cetakhub`. Jalankan pengarsipan dan pembuatan pesanan terhadap pelanggan yang sama. Saat arsip memegang lock lebih dulu, transaksi pembuatan menunggu lalu harus menolak pelanggan arsip. Saat pembuatan mengunci lebih dulu dan menyimpan pesanan aktif, transaksi arsip menunggu lalu harus menolak pengarsipan. Pastikan tidak ada pelanggan arsip yang memiliki pesanan aktif setelah kedua transaksi berakhir.
+- Pada FR-04, uji pembuatan pesanan serentak untuk satu pelanggan, dengan memastikan kode `ORD-` tetap unik. Uji juga pemindahan pesanan dan arsip pelanggan tujuan secara bersamaan. Pemindahan mengunci pelanggan asal dan tujuan menurut ID sebelum mengunci pesanan, lalu memeriksa ulang status dan pelanggan yang telah berubah.
+- Pada tahap integration testing, jalankan juga skenario FR-02 untuk dua perubahan Owner aktif terakhir, serta balapan pembatalan dan aksi transisi modul berikutnya agar hanya aksi dengan status awal sah yang tersimpan. SQLite memeriksa urutan logis dan stale write, sedangkan lock wait dan deadlock memerlukan MySQL/MariaDB terisolasi.
+- Untuk FR-05, uji dua unggahan pada satu pesanan, dua keputusan pada versi yang sama, serta pembatalan bersamaan dengan unggahan atau review pada MySQL/MariaDB terisolasi. Setelah unggahan pertama membuat pesanan menunggu persetujuan, unggahan kedua harus ditolak. Hanya satu keputusan atas versi pending dapat diterapkan. Jika pembatalan memperoleh lock lebih dulu, unggahan/review berikutnya harus ditolak. Jika unggahan/review terjadi lebih dulu, pembatalan tetap mengikuti status pra-pengeluaran bahan dan mempertahankan riwayat yang sudah tersimpan. Verifikasi juga edit spesifikasi bersamaan dengan unggahan pertama dan pemeriksaan file baru setelah transaksi gagal.
+- MariaDB lokal dapat diakses kembali pada Tahap 3B. `php artisan migrate:status` mengonfirmasi batch 4 sudah diterapkan. Pemeriksaan dilakukan baca-saja.
+- Tampilan pelanggan di browser, alur bisnis lintas modul, serta deteksi deadlock atau lock wait pada database terisolasi masih tertunda.
+
+## 7. Development log
+
+### 2026-11-30 — PRD dan persiapan
+
+- PRD v1.0 disusun dengan 11 keputusan terbuka.
+- Persiapan lingkungan PHP dan proyek Laravel dibahas.
+
+### 2026-12-01 — Fondasi dan pelanggan
+
+- Migration users/role/customers dilaporkan sukses melalui `php artisan migrate` dan `php artisan migrate:status`.
+- Model/controller/index pelanggan dilaporkan dibuat. Error import Customer dilaporkan diperbaiki.
+- Tidak ada bukti tes CRUD lengkap dalam informasi yang tersedia.
+
+### 2026-12-02 — Finalisasi dokumen
+
+- PRD v1.1 menetapkan baseline MVP, 10 FR, 5 role, 8 tabel bisnis, alur status, private design storage, persediaan semiotomatis, dan pengujian.
+- AGENTS.md v1.1 diselaraskan untuk coding langsung dengan batas kewenangan dan keamanan.
+- PROGRESS.md diinisialisasi berdasarkan bukti yang tersedia. Belum ada audit repository atau eksekusi test baru pada tahap dokumentasi.
+
+### 2026-12-02 — Audit repository dan rekonsiliasi PRD v1.1
+
+- Membaca AGENTS.md, PRD.md dan PROGRESS.md; memeriksa manifest, lockfile, konfigurasi proyek, struktur MVC, migration, route, view, factory/seeder dan tes. Di `app` tersedia model `User` dan `Customer`, controller dasar, `CustomerController`, `DashboardController`, serta provider aplikasi. Direktori Form Request, middleware aplikasi dan policy belum ada.
+- `php artisan route:list` menampilkan 11 route, terdiri dari 8 route aplikasi dan 3 route kerangka kerja. `route:list -vv --except-vendor` mengonfirmasi lima route `customers.*` dan dashboard menggunakan grup `web` tanpa middleware autentikasi. Route bawaan `/storage/{path}` memakai mekanisme signed URL disk Laravel; unduhan desain sesuai PRD masih memerlukan otorisasi per pesanan.
+- `php artisan migrate:status` berhasil. Lima migration berstatus `Ran`, tiga di batch 1 dan dua di batch 2. Pemeriksaan metadata hanya-baca mengonfirmasi dua dari delapan tabel bisnis dan gap kolom yang dicatat di atas.
+- `composer check-platform-reqs` lulus dan `php -l` lulus untuk 20 file PHP di aplikasi, bootstrap, route, database, dan tes. Dua tes standar lulus dengan override SQLite in-memory. Build frontend gagal karena Vite tidak tersedia. Pint tersedia dan format otomatis tidak dijalankan.
+- `git status`, diff dan referensi branch diperiksa. Sebelum audit ada tiga file tracked yang dimodifikasi dan delapan file untracked, termasuk tiga dokumen. Tidak ada perubahan staged. `PROGRESS.md` satu-satunya file yang diedit pada audit. Tidak ada commit, push, migrasi, atau seeding.
+- Target berikutnya adalah FR-01–FR-02, dengan pengamanan route pelanggan sebagai prioritas pertama.
+
+### 2026-12-02 — Konfigurasi frontend sebelum FR-01–FR-02
+
+- Memeriksa `package.json`, `vite.config.js`, `package-lock.json` serta kedua entry point. Instalasi npm pengguna diverifikasi ulang dengan pemeriksaan `engines` ketat pada Node.js 26.13.0. npm memberi peringatan konfigurasi skrip postinstall esbuild. Transformasi esbuild berhasil saat diuji langsung.
+- Mengubah `resources/views/layouts/app.blade.php` untuk memuat aset pada mode dev dan build. Nama kelas `.app-shell` menghindari benturan dengan utility Tailwind `.container`. `resources/css/app.css` memuat tema dan utility Tailwind tanpa Preflight untuk mempertahankan gaya bawaan judul, input, tombol dan tabel.
+- `npm.cmd run build` berhenti saat Windows memblokir modul Rollup native, termasuk di luar sandbox. Percobaan konfigurasi Rollup WebAssembly belum mengganti paket versi sama pada lockfile. Izin unduh eksplisit lanjutan tidak diberikan. `package.json` dan lockfile dipulihkan ke kondisi awal, lalu instalasi offline diverifikasi lagi.
+- Pengujian render lulus untuk fallback tanpa aset, penanda dev server sintetis, dan manifest sintetis. Dashboard dan form tambah mengembalikan HTTP 200, form menampilkan token CSRF, dan keadaan daftar kosong dirender dari data sintetis. Kompilasi utility Tailwind dan bundling JavaScript dengan Axios lulus secara terpisah. `php artisan test --do-not-cache-result` lulus 2 tes dan 2 assertion dengan SQLite in-memory serta sesi/cache array.
+- `.gitignore` sudah mencakup `node_modules`, `public/build` dan `public/hot`. Lockfile hasil instalasi pengguna tersedia sebagai file untracked. PRD, konfigurasi database, dan skema tidak berubah. Target implementasi berikutnya tetap FR-01–FR-02 setelah verifikasi build dapat dilanjutkan.
+
+### 2026-12-02 — Perbaikan build Rollup dengan WebAssembly
+
+- Windows Application Control menolak pemuatan `rollup.win32-x64-msvc.node` oleh Node (`ERR_DLOPEN_FAILED`). Metadata npm resmi mengonfirmasi `@rollup/wasm-node` 4.69.2 berasal dari `rollup/rollup`. URL tarball dan integritas SHA-512 di lockfile cocok dengan registry resmi. Versi 4.69.2 memenuhi rentang Rollup `^4.34.9` dari Vite 6.4.6 dan syarat Node/npm paket terpenuhi.
+- `package.json` menambahkan satu override khusus Rollup di bawah Vite. `package-lock.json` mengganti Rollup dengan paket WebAssembly versi sama beserta dependensi opsionalnya. Versi Vite, Tailwind, dan paket lain yang sudah dipakai tetap sama.
+- Instalasi di atas `node_modules` lama menyisakan direktori Rollup native bernomor versi sama. `npm.cmd ci` dari lockfile yang terverifikasi memasang 86 paket, dan `npm.cmd ls rollup --all` serta pemuatan modul langsung mengonfirmasi Vite memakai `@rollup/wasm-node@4.69.2`. Tidak ada penggunaan opsi `--force` atau perubahan pengaturan keamanan Windows.
+- `npm.cmd run build` lulus dan menghasilkan manifest, CSS, serta JavaScript. Pemeriksaan render Laravel dengan manifest aktual lulus pada `/dashboard` dan `/customers/create` (HTTP 200 dan kedua referensi aset benar). Dua tes Laravel bawaan lulus dengan SQLite in-memory dan sesi/cache array. Build frontend berubah dari `BLOCKED` menjadi `VERIFIED`.
+- `node_modules` dan `public/build` tetap diabaikan Git. `package-lock.json` tersedia sebagai file untracked. Tidak ada perubahan PRD atau database dan tidak ada commit atau push. Target berikutnya adalah FR-01–FR-02.
+
+### 2026-12-02 — Tahap 1 autentikasi, RBAC, dan manajemen akun
+
+- Menambah controller sesi, kata sandi dan pengguna, middleware akun aktif, policy, enum lima role, Form Request, service transaksi akun dan command `cetakhub:create-owner`. Route pelanggan yang sudah ada memakai policy baca/kelola. Sidebar mengikuti policy, topbar memakai identitas sesi, dan Blade baru memakai integrasi aset yang sudah tersedia.
+- `php artisan migrate:status` awal menunjukkan satu migration tertunda. Metadata mengonfirmasi target lokal `cetakhub`, tabel `users` InnoDB, dan kolom `role`. Hanya migration maju `2026_12_02_000000_add_is_active_to_users_table` diterapkan dan tercatat di batch 3. Migration lama, role lama, dan kredensial akun tetap dipertahankan. Tidak ada seeding atau pembuatan Owner otomatis.
+- `php artisan route:list -vv --except-vendor` menampilkan 20 route aplikasi. Dashboard, pengguna, pelanggan, logout dan penggantian kata sandi dilindungi autentikasi serta middleware akun aktif. Registrasi publik dan penghapusan akun tidak memiliki route.
+- Suite awal mendeteksi nilai default kolom pada instance factory yang baru tersimpan belum tersedia. Default model dan deklarasi role factory diselaraskan. Suite akhir lulus 29 tes dan 275 assertion. Cakupan meliputi login/logout, CSRF, rate limit, sesi akun nonaktif, ganti kata sandi, hashing input yang menyerupai hash, policy pelanggan, pembatasan Admin, perilaku Owner terakhir, dan fail-fast database.
+- `npm.cmd run build` dan Pint lulus. Vite, Tailwind, dan override Rollup WebAssembly tetap sama. FR-01 tercatat `VERIFIED`; FR-02 `IMPLEMENTED` dengan verifikasi fungsi pada SQLite dan uji row lock MySQL/MariaDB yang masih tertunda. Petunjuk command Owner tersedia di README.
+
+### 2026-12-02 — Tahap 2 Customer Management
+
+- Pengguna mengonfirmasi akun Owner awal berhasil dibuat melalui command dan login manual melalui browser berhasil.
+- Memperluas controller, policy dan Blade pelanggan. Menambah Form Request bersama, pencarian/pagination, detail, filter, arsip/pulihkan dan factory pelanggan.
+- Menambah dua migration maju pada batch 4, yaitu kolom `customers.deleted_at` dan tabel `orders` sesuai PRD. Metadata MariaDB lokal mengonfirmasi kolom arsip, tabel InnoDB dan tiga foreign key. Migration lama dipertahankan. Tidak ada seeding.
+- Arsip dan pembuatan pesanan internal mengunci baris pelanggan yang sama sebelum memutuskan status atau menulis pesanan. Aturan status dan relasi historis teruji secara berurutan di SQLite. Request bersamaan perlu diverifikasi pada MySQL/MariaDB terisolasi.
+- `php artisan test --do-not-cache-result` lulus 37 tes dan 401 assertion. Pint, build Vite, dan `git diff --check` lulus. `route:list` mengonfirmasi delapan route pelanggan memakai autentikasi, middleware akun aktif dan policy.
+- Target berikutnya adalah FR-04 dengan menggunakan fondasi skema dan transaksi yang tersedia.
+
+### 2026-12-02 — Tahap 3 Order Management
+
+- Audit awal mempertahankan FR-03 sebagai `IMPLEMENTED`. Fondasi migration dan guard tersedia serta regresi SQLite lulus. Uji konkurensi FR-02 ditunda ke integration testing atas keputusan pengguna.
+- Menambah `OrderController`, Form Request untuk pesanan, pencarian dan pembatalan, `OrderPolicy`, service `OrderManagement`, Blade pesanan dan feature test. Memperluas `OrderStatus`, `Order`, web routes, navigasi dan terjemahan. Skema batch 4 dipakai kembali. Kode menggunakan format PRD `ORD-<ULID>` dengan unique index yang sudah ada.
+- Aksi eksplisit saat ini mencakup mulai desain oleh Designer dan pembatalan oleh Admin sebelum pengeluaran bahan. Arsip/pulihkan hanya untuk status terminal. Saat tabel revisi tersedia, keberadaan unggahan pertama mengunci spesifikasi walaupun pesanan kembali ke `in_design`. Kedua aturan cakupan riwayat diuji memakai tabel sintetis pada SQLite.
+- Filter tenggat awalnya gagal pada tanggal batas yang sama karena penyimpanan waktu SQLite. Model kini menulis tanggal kalender `YYYY-MM-DD` sesuai kolom `DATE`.
+- Hasil akhir: `php artisan test --do-not-cache-result` lulus 48 tes dan 613 assertion. Pint, `git diff --check`, `npm.cmd run build`, dan daftar 10 route pesanan lulus. MariaDB lokal menolak koneksi saat pengecekan status migrasi. Tidak ada migration baru pada Tahap 3.
+- Berikutnya FR-05. Ganti pengecekan keberadaan tabel desain dan fixture sintetis dengan relasi dan factory resmi setelah migration revisi desain tersedia. Jaga konsistensi lock terhadap edit spesifikasi dan pembatalan.
+
+### 2026-12-02 — Tahap 3B Hasil manual testing FR-03 dan FR-04
+
+- Label **Pesanan baru** adalah perilaku normal dari `OrderStatus::Pending`. Kueri baca-saja mengonfirmasi nilai `pending` pada pesanan terakhir di MariaDB lokal. Feature test kini memeriksa nilai yang tersimpan dan label pada halaman daftar serta detail. State machine dipertahankan.
+- Dugaan bahwa server mengizinkan arsip dengan pesanan aktif tidak terulang. Tes sebelum perbaikan sudah menunjukkan 422 untuk keenam status aktif. Pemeriksaan baca-saja juga tidak menemukan pelanggan arsip dengan pesanan aktif pada data lokal saat diperiksa. Masalah antarmuka berhasil direproduksi dari kondisi Blade yang menampilkan tombol arsip untuk semua pelanggan aktif saat dilihat Admin.
+- Daftar dan detail kini menampilkan pesan **Pelanggan masih memiliki pesanan aktif** sebagai pengganti tombol arsip. Relasi `activeOrders` dipakai juga oleh guard transaksi dengan `lockForUpdate`. Tes form lama mengonfirmasi server kembali ke detail dengan pesan penolakan dan pelanggan tetap aktif. Pemulihan pelanggan arsip tetap tersedia.
+- Route `/` sebelumnya mengembalikan teks sambutan. Named route `home` kini menggunakan autentikasi dan middleware akun aktif. Guest menuju login, akun aktif menuju dashboard, dan sesi akun nonaktif dibersihkan sebelum menuju login. Tes juga memeriksa akses root sesudah logout dan memastikan halaman tujuan dapat dibuka.
+- Seluruh tes lulus 51 tes dan 686 assertion di SQLite in-memory. Pint, `git diff --check`, `npm.cmd run build`, `route:list --name=home`, dan pemeriksaan baca-saja `migrate:status` lulus. Data pengembangan dan skema tidak diubah. FR-03 dan FR-04 tetap `IMPLEMENTED`. Konkurensi FR-02, FR-03, dan FR-04 ditunda ke integration testing pada MySQL/MariaDB terisolasi.
+
+Pengujian manual yang perlu diulang
+
+1. Buka `/` tanpa login dan dengan sesi aktif. Periksa tujuan login atau dashboard. Ulangi setelah logout.
+2. Periksa label **Pesanan baru** pada daftar dan detail pesanan yang berstatus `pending`.
+3. Buka daftar dan detail pelanggan yang memiliki pesanan aktif sebagai Admin. Periksa pesan penolakan dan ketiadaan tombol arsip.
+4. Pada lingkungan demo terpisah dengan data sintetis, uji sesi akun yang baru dinonaktifkan, form arsip lama setelah pesanan dibuat, dan arsip/pulihkan pelanggan yang memenuhi aturan.
+
+### 2026-12-02 — Tahap 4 Design Management, Revision, dan Approval
+
+- Pengguna mengonfirmasi seluruh checklist pengujian ulang manual Tahap 3B berhasil. Baseline FR-01 sampai FR-04 dan keputusan menunda uji konkurensi ke integration testing dipertahankan.
+- Menambah migration `2026_12_02_000003_create_design_revisions_table.php`, enum persetujuan, model, factory, policy, service transaksi, dua Form Request, controller serta bagian desain pada detail pesanan. Relasi resmi menggantikan pemeriksaan keberadaan tabel dan fixture desain sintetis FR-04. Metadata memuat pesanan, pengunggah, nomor versi, path privat, nama asli, catatan desainer, keputusan, peninjau, waktu dan catatan keputusan, serta timestamps. Foreign key membatasi penghapusan dan indeks unik menjaga pasangan pesanan/versi serta path.
+- Unggahan dan keputusan mengunci baris pesanan yang sama dengan edit/pembatalan. File berada pada disk `designs` di `storage/app/designs`, di luar root publik dan root disk yang melayani signed URL. Unduhan streaming lewat policy, autentikasi, akun aktif, dan binding pesanan–revisi. Inventory hanya melihat status. Production hanya mengunduh versi terbaru yang disetujui pada pesanan dalam cakupannya.
+- Metadata menggunakan path unik sebelum file ditulis. Kegagalan rollback membersihkan path unggahan baru, dan tes memastikan versi lama tetap utuh. Nama asli hanya untuk tampilan dan nama attachment. Aplikasi menyimpan nama UUID dengan ekstensi yang telah diverifikasi.
+- Seluruh suite lulus 67 tes dan 861 assertion di SQLite in-memory. Tes mencakup file tepat 20 MiB, penolakan lebih dari batas, MIME/ekstensi, review terbaru, scope unduhan, manipulasi ID, file hilang, tabrakan nama, dan kompensasi rollback. Build Vite, Pint, dan diff check lulus. Empat route desain terdaftar dengan middleware yang diharapkan.
+- `php --ini` memakai PHP CLI XAMPP dan pemeriksaan menunjukkan `file_uploads=On`, `upload_max_filesize=40M`, `post_max_size=40M`. Konfigurasi ini sudah cukup untuk batas aplikasi 20 MiB. Bila memakai PHP/SAPI berbeda, pastikan batas file minimal 20M dan batas POST lebih besar untuk overhead multipart, misalnya 24M. Konfigurasi PHP global tidak diubah.
+- `php artisan migrate:status` hanya membaca status dan menunjukkan migration desain masih pending. Operator dapat menerapkan migration yang ditentukan dengan `php artisan migrate --path=database/migrations/2026_12_02_000003_create_design_revisions_table.php` setelah memastikan target lokal. Tidak ada perubahan data pengembangan, migration, atau seeding yang dijalankan pada tahap ini. Status FR-05 `IMPLEMENTED` menunggu verifikasi browser dan konkurensi MySQL/MariaDB terisolasi.
+
+### 2026-12-02 — Audit Git checkpoint FR-01 sampai FR-05
+
+- Pengguna mengonfirmasi pengujian manual FR-05. Audit mencatat konfirmasi itu tanpa menambahkan rincian skenario yang belum dilaporkan. Pemeriksaan migration MariaDB baca-saja mengonfirmasi semua migration `Ran`, termasuk `design_revisions` batch 5.
+- Memeriksa 18 perubahan tracked dan 68 file untracked. `composer.lock` sudah tracked dan cocok untuk checkpoint. `package-lock.json`, AGENTS.md, PRD.md, dan PROGRESS.md tersedia untuk ditambahkan. `package-lock.json` versi 3 sesuai dengan manifest dan override Rollup WebAssembly. Staging tetap kosong.
+- Memperkuat `.gitignore` untuk varian `.env`, konfigurasi autentikasi lokal, berkas kunci, log, database/dump, dan file sementara. `git check-ignore` mengonfirmasi perlindungan file desain, cache, build, vendor, dan node_modules. `.env.example` tetap tracked dengan field kredensial kosong.
+- Pemeriksaan kandidat menemukan data dan kata sandi sintetis untuk tes serta contoh seeder bawaan Laravel. Seeder bawaan yang memakai factory dengan kata sandi fixture dapat membuat akun yang mudah ditebak bila dijalankan. Gunakan command Owner interaktif untuk akun awal.
+- `git ls-remote` mengonfirmasi GitHub masih pada `6448851`. Commit lokal belum dipush `ced808c` memuat empat alamat contoh berdomain publik dan nomor telepon di array pelanggan lama. Snapshot terbaru sudah menggantinya. Asal data contoh belum dikonfirmasi, sehingga push yang akan membawa commit tersebut perlu ditahan sampai data dipastikan aman. Tidak ada perubahan riwayat.
+- `php artisan test --do-not-cache-result` lulus 67 tes dan 861 assertion di SQLite in-memory. Build Vite dan `git diff --check` lulus. Pemeriksaan untracked menemukan lima hard line break Markdown di awal PRD. Pertahankan format dokumen dan jalankan pengecekan PRD dengan pengecualian whitespace per perintah saat staging diotorisasi.
+- Rekomendasi satu commit checkpoint FR-01–FR-05 karena autentikasi, transaksi pesanan, revisi, views, dan tes berbagi perubahan lintas tahap. Tidak ada staging, commit, atau push pada audit ini.
+
+## 8. Format pencatatan pekerjaan selanjutnya
+
+Tambahkan entri terbaru setelah setiap tugas; pertahankan log historis. Perbarui tabel di atas, tanggal terakhir, dan satu tugas berikutnya. Jangan mencantumkan secret atau data pelanggan nyata.
+
+```text
+### YYYY-MM-DD — [modul/tugas]
+- Target dan FR:
+- Status sebelum → sesudah:
+- File dibuat/diubah:
+- Migration/schema:
+- Perintah/test yang dijalankan dan hasil aktual:
+- Batas pengujian/kendala:
+- Keputusan yang disetujui (jika ada):
+- Langkah berikutnya:
+```

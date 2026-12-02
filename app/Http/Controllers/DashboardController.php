@@ -3,13 +3,12 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $nama = 'Admin CetakHub';
-        return view('dashboard.index', compact('nama'));
+        return view('dashboard.index', ['nama' => $request->user()->name]);
     }
-
 }

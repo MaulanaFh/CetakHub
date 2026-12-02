@@ -1,18 +1,44 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Env;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(fn () => route('dashboard'));
+        $middleware->prependToPriorityList(SubstituteBindings::class, EnsureActiveUser::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
     })->create();
+
+$app->afterBootstrapping(LoadConfiguration::class, function (Application $app): void {
+    if (! $app->environment('testing') && Env::get('APP_ENV') !== 'testing' && ! defined('PHPUNIT_COMPOSER_INSTALL')) {
+        return;
+    }
+
+    $config = $app['config'];
+    $sqlite = $config->get('database.connections.sqlite');
+
+    if (! $app->environment('testing') || $app->configurationIsCached()
+        || $config->get('database.default') !== 'sqlite' || ($sqlite['driver'] ?? null) !== 'sqlite'
+        || ($sqlite['database'] ?? null) !== ':memory:' || ! empty($sqlite['url'])
+        || isset($sqlite['read']) || isset($sqlite['write'])) {
+        throw new RuntimeException('Pengujian wajib menggunakan SQLite in-memory tanpa DB_URL atau cache konfigurasi.');
+    }
+
+    $config->set('database.connections', ['sqlite' => $sqlite]);
+});
+
+return $app;

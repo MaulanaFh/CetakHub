@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +20,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Password::defaults(fn () => Password::min(8)->rules([
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && (strlen($value) > 72 || str_contains($value, "\0"))) {
+                    $fail('Kata sandi maksimal 72 byte dan tidak boleh mengandung karakter NUL.');
+                }
+            },
+        ]));
     }
 }

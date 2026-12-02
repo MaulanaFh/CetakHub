@@ -7,6 +7,20 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Menyiapkan akun Owner awal CetakHub
+
+1. Pastikan aplikasi mengarah ke database lokal CetakHub. Jalankan `php artisan migrate:status` untuk meninjau migration, lalu `php artisan migrate` untuk menerapkan migration yang masih tertunda.
+2. Jalankan perintah berikut dari terminal interaktif di direktori proyek.
+
+   ```powershell
+   php artisan cetakhub:create-owner
+   ```
+
+3. Masukkan nama, email unik, dan kata sandi minimal delapan karakter, lalu ulangi kata sandi. Kedua input kata sandi disembunyikan.
+4. Buka halaman `/login` dan masuk dengan akun yang baru dibuat. Jika akun Owner sudah tersedia, kelola akun berikutnya dari menu **Pengguna**.
+
+Jalankan `php artisan test` untuk menguji autentikasi dan role dengan SQLite in-memory. Konfigurasi testing menolak cache konfigurasi dan target database selain SQLite in-memory. Pengujian row lock dengan koneksi MySQL/MariaDB terpisah diperlukan untuk memverifikasi request bersamaan.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
