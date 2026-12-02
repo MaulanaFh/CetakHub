@@ -3,6 +3,7 @@
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesignRevisionController;
+use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\SessionController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Models\Customer;
 use App\Models\DesignRevision;
+use App\Models\Material;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +57,21 @@ Route::middleware(['auth:web', EnsureActiveUser::class])->group(function () {
 
     Route::get('/customers/{customer}', [CustomerController::class, 'show'])
         ->withTrashed()->middleware('can:view,customer')->name('customers.show');
+
+    Route::prefix('materials')->name('materials.')->controller(MaterialController::class)->group(function () {
+        Route::get('/', 'index')->middleware('can:viewAny,'.Material::class)->name('index');
+
+        Route::middleware('can:manage,'.Material::class)->group(function () {
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{material}/edit', 'edit')->name('edit');
+            Route::put('/{material}', 'update')->name('update');
+            Route::patch('/{material}/archive', 'archive')->withTrashed()->name('archive');
+            Route::patch('/{material}/restore', 'restore')->withTrashed()->name('restore');
+        });
+
+        Route::get('/{material}', 'show')->withTrashed()->middleware('can:view,material')->name('show');
+    });
 
     Route::prefix('orders')->name('orders.')->controller(OrderController::class)->group(function () {
         Route::get('/', 'index')->middleware('can:viewAny,'.Order::class)->name('index');

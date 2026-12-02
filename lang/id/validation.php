@@ -47,5 +47,8 @@ return [
         'archive' => 'filter arsip',
         'design_file' => 'file desain',
         'review_notes' => 'catatan keputusan',
+        'unit' => 'satuan',
+        'minimum_stock' => 'batas minimum',
+        'stock' => 'kondisi stok',
     ],
 ];
