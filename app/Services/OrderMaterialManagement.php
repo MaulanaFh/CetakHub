@@ -14,6 +14,7 @@ use App\Support\StockQuantity;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class OrderMaterialManagement
 {
@@ -109,11 +110,18 @@ class OrderMaterialManagement
                 );
             }
 
-            $locked->productionHistories()->create([
+            $queue = $locked->productionHistories()->create([
                 'user_id' => $actor->getKey(),
                 'status' => ProductionStatus::WaitingQueue,
             ]);
-            $locked->forceFill(['status' => OrderStatus::ReadyProduction])->save();
+
+            if (! $queue->exists) {
+                throw new RuntimeException('Riwayat antrean produksi gagal disimpan.');
+            }
+
+            if (! $locked->forceFill(['status' => OrderStatus::ReadyProduction])->save()) {
+                throw new RuntimeException('Perubahan status pesanan gagal disimpan.');
+            }
 
             return true;
         });

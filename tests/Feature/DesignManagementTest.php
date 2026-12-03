@@ -314,6 +314,41 @@ class DesignManagementTest extends TestCase
         $this->assertSame('Uji riwayat lama', $previous->fresh()->review_notes);
     }
 
+    #[TestWith(['eloquent.creating: '.DesignRevision::class])]
+    #[TestWith(['eloquent.updating: '.Order::class])]
+    public function test_upload_rolls_back_the_revision_and_file_when_a_write_is_cancelled(string $event): void
+    {
+        $order = $this->order();
+        $designer = $this->actor(Role::Designer);
+        Event::listen($event, static fn (): bool => false);
+
+        $failure = $this->actingAs($designer)->postJson(route('orders.designs.store', $order), ['design_file' => $this->file()]);
+
+        $this->assertSame(OrderStatus::InDesign, $order->fresh()->status);
+        $this->assertDatabaseCount('design_revisions', 0);
+        $this->assertSame([], Storage::disk(DesignRevision::DISK)->allFiles());
+        $failure->assertInternalServerError();
+    }
+
+    #[TestWith(['eloquent.updating: '.DesignRevision::class])]
+    #[TestWith(['eloquent.updating: '.Order::class])]
+    public function test_review_rolls_back_both_the_decision_and_the_order_when_a_write_is_cancelled(string $event): void
+    {
+        $order = $this->order();
+        $design = $this->upload($order, $this->actor(Role::Designer));
+        $admin = $this->actor(Role::Admin);
+        Event::listen($event, static fn (): bool => false);
+
+        $failure = $this->actingAs($admin)->patchJson(route('orders.designs.approve', [$order, $design]));
+
+        $this->assertSame(OrderStatus::WaitingApproval, $order->fresh()->status);
+        $this->assertSame(DesignApprovalStatus::Pending, $design->refresh()->approval_status);
+        $this->assertNull($design->reviewed_by);
+        $this->assertNull($design->reviewed_at);
+        $this->assertSame(self::PDF, Storage::disk(DesignRevision::DISK)->get($design->file_path));
+        $failure->assertInternalServerError();
+    }
+
     public function test_a_storage_path_collision_cannot_overwrite_an_existing_file(): void
     {
         $designer = $this->actor(Role::Designer);

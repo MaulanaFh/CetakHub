@@ -12,6 +12,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class StockLedger
 {
@@ -88,8 +89,11 @@ class StockLedger
             throw ValidationException::withMessages(['quantity' => 'Saldo setelah transaksi melebihi kapasitas stok.']);
         }
 
-        $material->forceFill(['current_stock' => StockQuantity::decimal($after)])->save();
-        $material->stockMovements()->forceCreate([
+        if (! $material->forceFill(['current_stock' => StockQuantity::decimal($after)])->save()) {
+            throw new RuntimeException('Saldo bahan gagal disimpan.');
+        }
+
+        $movement = $material->stockMovements()->forceCreate([
             'user_id' => $actor->getKey(),
             'order_id' => $order?->getKey(),
             'reverses_id' => $original?->getKey(),
@@ -100,6 +104,10 @@ class StockLedger
             'notes' => $notes,
             'idempotency_key' => $key,
         ]);
+
+        if (! $movement->exists) {
+            throw new RuntimeException('Pergerakan stok gagal disimpan.');
+        }
     }
 
     private function duplicateRequest(): ValidationException

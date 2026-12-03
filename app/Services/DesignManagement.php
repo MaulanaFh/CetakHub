@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use League\Flysystem\FilesystemException;
+use RuntimeException;
 use Throwable;
 
 class DesignManagement
@@ -51,14 +52,18 @@ class DesignManagement
                 ]);
                 $revision->uploader()->associate($actor);
                 // Reserve the unique path before touching the filesystem.
-                $locked->designRevisions()->save($revision);
+                if (! $locked->designRevisions()->save($revision)) {
+                    throw new RuntimeException('Revisi desain gagal disimpan.');
+                }
 
                 $attemptedWrite = true;
                 if ($disk->putFileAs('', $file, $path, 'private') === false) {
                     throw ValidationException::withMessages(['design_file' => 'File desain gagal disimpan.']);
                 }
 
-                $locked->forceFill(['status' => OrderStatus::WaitingApproval])->save();
+                if (! $locked->forceFill(['status' => OrderStatus::WaitingApproval])->save()) {
+                    throw new RuntimeException('Perubahan status pesanan gagal disimpan.');
+                }
             }, attempts: 1);
         } catch (Throwable $error) {
             if ($attemptedWrite) {
@@ -106,13 +111,18 @@ class DesignManagement
             }
 
             $this->orders->ensureTransition($locked, $target);
-            $latest->forceFill([
+            if (! $latest->forceFill([
                 'approval_status' => $decision,
                 'review_notes' => $notes,
                 'reviewed_by' => $actor->getKey(),
                 'reviewed_at' => now(),
-            ])->save();
-            $locked->forceFill(['status' => $target])->save();
+            ])->save()) {
+                throw new RuntimeException('Keputusan desain gagal disimpan.');
+            }
+
+            if (! $locked->forceFill(['status' => $target])->save()) {
+                throw new RuntimeException('Perubahan status pesanan gagal disimpan.');
+            }
         });
     }
 
