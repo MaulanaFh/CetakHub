@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Policies\ReportPolicy;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -20,6 +22,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('view-order-report', [ReportPolicy::class, 'orders']);
+        Gate::define('view-stock-report', [ReportPolicy::class, 'stock']);
+        Gate::define('view-production-report', [ReportPolicy::class, 'production']);
+
         Password::defaults(fn () => Password::min(8)->rules([
             function (string $attribute, mixed $value, \Closure $fail): void {
                 if (is_string($value) && (strlen($value) > 72 || str_contains($value, "\0"))) {

@@ -48,6 +48,12 @@ class Order extends Model
         return $query->whereNotIn('status', [OrderStatus::Completed, OrderStatus::Cancelled]);
     }
 
+    public function scopeIncludingTerminalArchives(Builder $query): Builder
+    {
+        return $query->withTrashed()->where(fn (Builder $orders) => $orders->whereNull('orders.deleted_at')
+            ->orWhereIn('orders.status', [OrderStatus::Completed, OrderStatus::Cancelled]));
+    }
+
     public function scopeVisibleTo(Builder $query, User $actor): Builder
     {
         $statuses = match ($actor->assignedRole()) {

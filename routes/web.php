@@ -8,6 +8,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderMaterialController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProductionController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\UserController;
@@ -34,6 +35,13 @@ Route::middleware('guest:web')->group(function () {
 Route::middleware(['auth:web', EnsureActiveUser::class])->group(function () {
     Route::get('/', fn () => to_route('dashboard'))->name('home');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::prefix('reports')->name('reports.')->controller(ReportController::class)->group(function () {
+        Route::get('/orders', 'orders')->can('view-order-report')->name('orders');
+        Route::get('/stock', 'stock')->can('view-stock-report')->name('stock');
+        Route::get('/production', 'production')->can('view-production-report')->name('production');
+    });
+
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
     Route::get('/profile/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('/profile/password', [PasswordController::class, 'update'])->name('password.update');

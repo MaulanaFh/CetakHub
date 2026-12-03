@@ -117,6 +117,13 @@
                 @can('viewAny', \App\Models\StockMovement::class)
                     <a href="{{ route('stock-movements.index') }}" @if (request()->routeIs('stock-movements.*')) aria-current="page" @endif>Pergerakan Stok</a>
                 @endcan
+                @can('view-order-report')
+                    <a href="{{ route('reports.orders') }}" @if (request()->routeIs('reports.*')) aria-current="page" @endif>Laporan</a>
+                @elsecan('view-stock-report')
+                    <a href="{{ route('reports.stock') }}" @if (request()->routeIs('reports.*')) aria-current="page" @endif>Laporan</a>
+                @elsecan('view-production-report')
+                    <a href="{{ route('reports.production') }}" @if (request()->routeIs('reports.*')) aria-current="page" @endif>Laporan</a>
+                @endcan
                 @can('viewAny', \App\Models\User::class)
                     <a href="{{ route('users.index') }}" @if (request()->routeIs('users.*')) aria-current="page" @endif>Pengguna</a>
                 @endcan

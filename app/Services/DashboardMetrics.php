@@ -64,8 +64,7 @@ class DashboardMetrics
 
         $distribution = null;
         if ($operations) {
-            $allStatuses = (clone $orders)->withTrashed()->where(fn (Builder $history) => $history
-                ->whereNull('deleted_at')->orWhereIn('status', [OrderStatus::Completed, OrderStatus::Cancelled]));
+            $allStatuses = (clone $orders)->includingTerminalArchives();
             $distribution = $this->orderStatusCounts($allStatuses);
             $cards['completed'] = ['label' => 'Pesanan selesai (semua periode)', 'total' => $distribution[OrderStatus::Completed->value], 'tone' => 'done'];
             if ($role === Role::Admin) {
