@@ -26,6 +26,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | Node.js/npm dan dependensi frontend | VERIFIED | Node.js 26.13.0, npm 11.20.0, Vite 6.4.6, Tailwind CSS dan `@tailwindcss/vite` 4.3.5, `laravel-vite-plugin` 1.3.0, Axios 1.21.1, dan concurrently 9.2.5. `package-lock.json` versi 3 mengunci `@rollup/wasm-node` 4.69.2 sebagai Rollup untuk Vite. `npm.cmd ci` dengan `--engine-strict` lulus. |
 | Baseline Git Tahap 5 | VERIFIED | Sebelum perubahan FR-06, working tree dan staging bersih. `HEAD`, `main`, dan referensi lokal `origin/main` menunjuk checkpoint `61125e5`. Pengguna mengonfirmasi checkpoint FR-01 sampai FR-05 sudah dipush. |
 | Baseline Git Tahap 6 | VERIFIED | Working tree dan staging bersih sebelum FR-07. `HEAD` dan referensi lokal `origin/main` menunjuk `f189199` untuk FR-06. |
+| Baseline Git Tahap 8 | VERIFIED | Working tree dan staging bersih sebelum FR-09. `HEAD` dan referensi lokal `origin/main` menunjuk checkpoint FR-08 `0d8dbef`. Pengguna mengonfirmasi checkpoint sudah dipush ke `main`. |
 | Koneksi pengembangan | VERIFIED | Driver Laravel `mysql` terhubung ke MariaDB 10.4.32 lokal pada database `cetakhub`; pembacaan status migrasi dan metadata berhasil. Server MySQL yang ditargetkan PRD belum diuji. |
 | Migration bawaan users, cache dan jobs | VERIFIED | Ketiganya `Ran` di batch 1, mencakup tabel infrastruktur seperti `sessions`, `password_reset_tokens`, `cache`, dan `jobs`. Metadata mengonfirmasi indeks unik pada `users.email`. |
 | Migration role users | VERIFIED | `2026_12_01_133030_add_role_to_users_table` berstatus `Ran` di batch 2. Kolom `role` berindeks dan migration lama memberi default `admin`. Aplikasi memvalidasi role memakai `App\Enums\Role`. |
@@ -50,8 +51,8 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | FR-05 | Desain/revisi/persetujuan | IMPLEMENTED | Tes SQLite dan `Storage::fake` lulus, dan pengguna mengonfirmasi pengujian manual FR-05. Migration tercatat di batch 5. Uji konkurensi InnoDB tetap menunggu integration testing. |
 | FR-06 | Master persediaan | VERIFIED | Master bahan teruji di SQLite. Migration MariaDB berjalan di batch 6, dan pengguna mengonfirmasi seluruh 25 acceptance test manual FR-06 lulus. Guard unit dan arsip baru teruji pada suite FR-07. Konkurensi lintas modul menunggu integration testing. |
 | FR-07 | Kebutuhan bahan/pergerakan stok | VERIFIED | Pengguna mengonfirmasi pengujian manual berhasil. Ketiga migration lokal sudah diterapkan dan regresi SQLite in-memory lulus. Pengujian konkurensi InnoDB tetap tertunda sampai integration testing pada database terisolasi. |
-| FR-08 | Produksi | VERIFIED | Pengguna mengonfirmasi seluruh acceptance testing manual berhasil. Antrean, detail, transisi, dan riwayat lulus di SQLite. Pengujian konkurensi InnoDB tetap tertunda sampai integration testing terisolasi. |
-| FR-09 | Dashboard | IN_PROGRESS | Dashboard dilindungi login dan memakai identitas sesi serta navigasi berdasarkan policy. Metrik menurut role, kartu statistik, dan perhitungan H+3 dan terlambat masih tertunda. Zona waktu aplikasi sudah `Asia/Jakarta`. |
+| FR-08 | Produksi | VERIFIED | Pengguna mengonfirmasi seluruh 20 skenario acceptance testing, termasuk pengujian dua tab, berhasil. Antrean, detail, transisi, dan riwayat lulus di SQLite. Pengujian konkurensi InnoDB tetap tertunda sampai integration testing terisolasi. |
+| FR-09 | Dashboard | IMPLEMENTED | Dashboard berbasis scope untuk lima role, dengan kartu statistik, tenggat kalender Asia/Jakarta, peringatan stok, ringkasan produksi, dan aktivitas. Tes SQLite dan kueri MariaDB baca-saja lulus. Uji manual browser masih tertunda. |
 | FR-10 | Laporan | NOT_STARTED | Belum ada tabel laporan, filter, ringkasan, pagination, atau cakupan riwayat dan role. |
 
 ### 3.1 Rincian Customer Management
@@ -72,7 +73,8 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | UI responsif, validasi dan flash message | IN_PROGRESS | Login responsif, layout menyesuaikan sidebar di layar sempit, pesan sukses terpusat, dan form akun memiliki error per field. Tampilan belum diperiksa di browser. |
 | Tes otomatis Tahap 1 | VERIFIED | `php artisan test --do-not-cache-result` lulus 29 tes dan 275 assertion di SQLite in-memory. Pint pada file PHP terkait dan `git diff --check` lulus. |
 | Integrasi lintas role dan konkurensi stok | NOT_STARTED | Belum ada tes integrasi PRD §9 atau tes row lock pada MySQL terisolasi. |
-| Build frontend | VERIFIED | Pengujian ulang `npm.cmd run build` pada finalisasi FR-08 lulus dengan Vite 6.4.6 dan 61 modul. Manifest, CSS, dan JavaScript terbentuk. |
+| Build frontend | VERIFIED | `npm.cmd run build` pada Tahap 8 lulus dengan Vite 6.4.6 dan 61 modul. Manifest, CSS, dan JavaScript terbentuk. |
+| Tes otomatis Tahap 8 | VERIFIED | `php artisan test --compact --do-not-cache-result` lulus 117 tes dan 1.818 assertion pada SQLite in-memory. Cakupan termasuk delapan feature test dashboard dan regresi FR-01 sampai FR-08. |
 | Tes otomatis Tahap 7 | VERIFIED | Pengujian ulang `php artisan test --compact --do-not-cache-result` pada finalisasi FR-08 lulus 109 tes dan 1.669 assertion di SQLite in-memory, termasuk tujuh feature test FR-08 dan regresi FR-01 sampai FR-07. |
 | Tes otomatis Tahap 6 | VERIFIED | Pengujian ulang `php artisan test --compact --do-not-cache-result` pada finalisasi FR-07 lulus 102 tes dan 1.458 assertion di SQLite in-memory, termasuk 18 tes FR-07. |
 | Tes otomatis Tahap 5 | VERIFIED | `php artisan test --do-not-cache-result` lulus 84 tes dan 1.080 assertion pada SQLite in-memory, termasuk 17 skenario master bahan dan regresi FR-01 sampai FR-05. Pint, daftar middleware 8 route master bahan, dan `git diff --check` lulus. |
@@ -84,7 +86,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 
 ## 5. Tugas saat ini dan langkah berikutnya
 
-**Target implementasi berikutnya adalah FR-09 Dashboard Operasional.** Gunakan status pesanan, riwayat produksi terbaru, dan jurnal stok untuk metrik sesuai role. Pakai tanggal kalender Asia/Jakarta untuk tenggat H+3 inklusif dan pisahkan hitungan pesanan terlambat. Uji integrasi PRD bagian 9 dan konkurensi MySQL/MariaDB tetap dijadwalkan sebelum demo.
+**Target implementasi berikutnya adalah FR-10 Laporan Operasional.** Setelah pengujian manual dashboard, gunakan scope pesanan, jurnal stok, dan riwayat produksi untuk laporan berfilter yang mengikuti matriks role dan menyertakan arsip historis sesuai PRD. Uji integrasi PRD bagian 9 dan konkurensi MySQL/MariaDB tetap dijadwalkan sebelum demo.
 
 ## 6. Kendala, asumsi, dan verifikasi tertunda
 
@@ -270,6 +272,30 @@ Pengujian manual FR-08 pada lingkungan lokal dengan data sintetis
 - Pengujian ulang lulus dengan 109 tes dan 1.669 assertion di SQLite in-memory. `npm.cmd run build` lulus dengan Vite 6.4.6 dan 61 modul. Pemeriksaan baca-saja `migrate:status` menunjukkan seluruh migration `Ran`, termasuk `production_histories` pada batch 9.
 - Audit checkpoint dari `5e78a77` mencakup tujuh file tracked yang berubah dan delapan file baru. Tidak ditemukan kredensial, file desain privat, database lokal, atau data pelanggan nyata dalam kandidat commit. Data kontak pada tes merupakan fixture sintetis. Aturan Git ignore dan `git diff --check` terverifikasi. Staging kosong.
 - Target berikutnya adalah FR-09 Dashboard Operasional.
+
+### 2026-12-03 — Tahap 8 Dashboard Operasional (FR-09)
+
+- Baseline `main` dan referensi lokal `origin/main` bersih di `0d8dbef`. Pengguna mengonfirmasi commit dan push FR-08 serta keberhasilan seluruh 20 skenario manual, termasuk dua tab. Konfirmasi ini melengkapi bukti fungsional, sementara pengujian konkurensi transaksi InnoDB di bagian 6 tetap tertunda.
+- `DashboardController` memakai `DashboardMetrics` dan view Blade bersama. Ringkasan menggunakan agregasi SQL, scope sumber, eager loading, serta batas lima entri per daftar. Agregat tahap produksi mengelompokkan satu tahap terakhir per pesanan yang memenuhi scope FR-08 pada satu kueri. Otorisasi baca dan pemilihan data dilakukan di server sebelum view dirender.
+- Owner/Admin melihat jumlah aktif, distribusi status, total selesai, tenggat, stok, tahap produksi, serta aktivitas terbaru dari pesanan, keputusan desain, stok, dan produksi. Admin juga melihat hitungan persetujuan desain yang menunggu. Designer melihat antrean desain baru, dalam desain, menunggu persetujuan, revisi versi terbaru, dan tenggat desain. Inventory melihat pesanan menunggu bahan dengan desain akhir disetujui, stok rendah/habis, tenggat terkait, dan jurnal terbaru. Production melihat tahap terkini dan tenggat pekerjaan yang memenuhi syarat produksi.
+- Tanggal acuan tunggal memakai Asia/Jakarta. Tenggat aktif sebelum hari ini dihitung terlambat. Tenggat aktif hari ini sampai H+3 inklusif dihitung mendekati tenggat. Batas dapat disetel melalui `DASHBOARD_DEADLINE_DAYS` dengan nilai bawaan 3. Daftar prioritas diurutkan dari tenggat paling awal, berikut ID untuk tenggat yang sama.
+- Distribusi status dan total selesai Owner/Admin menghitung semua periode, termasuk pesanan terminal yang diarsipkan. Ringkasan produksi mengikuti daftar FR-08 dan memakai pesanan yang belum diarsipkan. Pekerjaan aktif serta peringatan persediaan mengecualikan arsip. Stok nol termasuk stok rendah berdasarkan scope FR-06 dan ditampilkan dengan label habis.
+- `php artisan test --compact --do-not-cache-result` lulus 117 tes dan 1.818 assertion. Pint, `git diff --check`, dan `npm.cmd run build` lulus. Route dashboard tetap memakai autentikasi dan middleware akun aktif. Seluruh delapan tabel bisnis tersedia dan semua migration `Ran` pada pemeriksaan baca-saja. Tahap ini memakai skema yang ada.
+- Kueri dashboard kelima role berhasil pada MariaDB dalam transaksi baca-saja. Pemeriksaan mencatat 13 SELECT untuk Owner/Admin, 4 untuk Designer, 6 untuk Inventory, dan 3 untuk Production pada data yang tersedia. Metadata mengonfirmasi indeks status/tenggat pesanan, arsip bahan, waktu jurnal/riwayat, dan relasi unik pesanan. Jumlah baris pratinjau tidak menambah kueri per entri.
+- FR-09 berstatus `IMPLEMENTED` sambil menunggu pengujian browser. FR-10 menjadi target implementasi berikutnya.
+
+Pengujian manual FR-09 pada lingkungan lokal dengan data sintetis
+
+1. Buka `/dashboard` sebagai Owner dan Admin. Cocokkan hitungan pesanan aktif, distribusi, aktivitas, stok, dan ringkasan produksi dengan modul asal.
+2. Periksa pesanan aktif dengan tenggat kemarin, hari ini, H+3, dan H+4. Pastikan hari ini dan H+3 masuk mendekati tenggat, sedangkan kemarin hanya masuk terlambat. Ulangi pada pesanan selesai dan dibatalkan untuk memeriksa pengecualian.
+3. Masuk sebagai Designer, Inventory, dan Production. Cocokkan kartu serta tautan dengan tanggung jawab masing-masing. Bandingkan stok sama dengan minimum dan stok habis dengan halaman Persediaan. Bandingkan ringkasan produksi dengan daftar Produksi setelah satu pesanan berpindah tahap.
+4. Periksa keadaan kosong dan keterbacaan tabel pada layar sempit. Verifikasi tautan yang tampil dapat dibuka oleh role terkait.
+
+### 2026-12-03 — Audit checkpoint FR-09
+
+- `git ls-remote` mengonfirmasi `main` di GitHub cocok dengan HEAD lokal `0d8dbef`. Kandidat checkpoint terdiri dari empat file tracked yang berubah dan lima file baru. Audit diff dan file baru tidak menemukan kredensial, data pelanggan nyata, database lokal, atau desain privat. Konfigurasi lokal, desain, database, dependensi terpasang, dan aset build terverifikasi diabaikan Git.
+- Pengujian ulang SQLite in-memory lulus 117 tes dan 1.818 assertion. Pint, `git diff --check`, dan `npm.cmd run build` lulus. Pemeriksaan migration baca-saja menunjukkan seluruh migration `Ran`. Vite tetap menggunakan Rollup WebAssembly 4.69.2.
+- Kandidat siap untuk checkpoint kode. Verifikasi manual browser FR-09 belum dikonfirmasi, sehingga status tetap `IMPLEMENTED`. Skenario InnoDB di bagian 6 tetap dijadwalkan untuk integration testing. Staging kosong.
 
 ## 8. Format pencatatan pekerjaan selanjutnya
 

@@ -52,6 +52,11 @@
     border-radius: 12px;
 }
 
+.dashboard-panels > .account-card {
+    min-width: 0;
+    max-width: none;
+}
+
 .account-card h1,
 .account-heading h1 {
     margin: 0;
