@@ -104,8 +104,14 @@ class OrderController extends Controller
             }
         }
 
+        $productionStage = null;
+        if (in_array($order->status, [OrderStatus::ReadyProduction, OrderStatus::InProduction, OrderStatus::Completed], true)) {
+            $productionStage = Order::withTrashed()->inProductionWorkflow()->whereKey($order->getKey())
+                ->with('latestProductionHistory')->first()?->latestProductionHistory?->status;
+        }
+
         return view('orders.show', compact(
-            'order', 'canViewHistory', 'revisions', 'inventoryStatus', 'requirements', 'choices', 'snapshot', 'shortages',
+            'order', 'canViewHistory', 'revisions', 'inventoryStatus', 'requirements', 'choices', 'snapshot', 'shortages', 'productionStage',
         ));
     }
 

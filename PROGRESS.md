@@ -1,11 +1,11 @@
 # PROGRESS.md — CetakHub
 
-**Baseline:** PRD v1.1 | **Terakhir diperbarui:** 2026-12-02
+**Baseline:** PRD v1.1 | **Terakhir diperbarui:** 2026-12-03
 **Repositori target:** https://github.com/MaulanaFh/CetakHub
 **Branch lokal:** `main`
 **Database pengembangan:** `cetakhub`, koneksi `mysql` ke MariaDB lokal
 
-Status di bawah berdasarkan audit repository, pemeriksaan metadata database, dan hasil perintah pada 2 Desember 2026. `VERIFIED` berlaku untuk lingkup pemeriksaan yang disebutkan pada tiap baris.
+Status di bawah berdasarkan audit repository, pemeriksaan metadata database, hasil pengujian, dan konfirmasi pengguna hingga 3 Desember 2026. `VERIFIED` berlaku untuk lingkup pemeriksaan yang disebutkan pada tiap baris.
 
 ## 1. Legenda status
 
@@ -34,7 +34,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, dan
 | Fondasi tabel `orders` | VERIFIED | Migration di batch 4. Metadata MariaDB lokal mengonfirmasi tabel InnoDB dengan tiga foreign key. Tes SQLite menguji status awal, relasi pelanggan historis dan pemblokiran arsip. |
 | `design_revisions` | VERIFIED | `php artisan migrate:status` menunjukkan migration sudah `Ran` di batch 5 pada MariaDB lokal. Relasi dan schema juga lulus di SQLite. |
 | `materials` | VERIFIED | Migration lulus di SQLite. Pemeriksaan baca-saja terbaru mengonfirmasi migration sudah `Ran` di batch 6 pada MariaDB lokal. |
-| `order_materials`, `stock_movements`, `production_histories` | IMPLEMENTED | Ketiganya lulus pada SQLite in-memory. MariaDB 10.4.32 menerima 24 perintah DDL melalui PDO native prepare tanpa eksekusi. `migrate:status` menunjukkan ketiganya `Pending` pada `cetakhub`. |
+| `order_materials`, `stock_movements`, `production_histories` | VERIFIED | Pemeriksaan baca-saja `migrate:status` pada 3 Desember menunjukkan `Ran` pada batch 7, 8, dan 9 secara berurutan. Metadata MariaDB mengonfirmasi ketiganya memakai InnoDB. Migration juga lulus di SQLite in-memory. |
 | Prosedur akun awal Owner | VERIFIED | Berdasarkan konfirmasi pengguna, command `php artisan cetakhub:create-owner` berhasil membuat akun Owner awal dan login manual melalui browser berhasil. Skenario command juga lulus di SQLite. Panduan ada di README. |
 | Data demo MVP | NOT_STARTED | Seeder bawaan hanya memakai factory untuk satu akun contoh. Seeder tidak dijalankan pada database pengembangan. |
 | Isolasi database testing | VERIFIED | `phpunit.xml` memaksa SQLite `:memory:`, DB_URL kosong, cache/sesi array. Bootstrap memblokir konfigurasi cache dan target selain SQLite in-memory, lalu hanya mendaftarkan koneksi SQLite. Tes subprocess mengonfirmasi penolakan MySQL `cetakhub` dan pengalihan lewat DB_URL. |
@@ -46,11 +46,11 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, dan
 | FR-01 | Autentikasi | VERIFIED | Login sesi, pesan dan validasi Indonesia, batas lima percobaan per menit per email/IP, pemeriksaan akun aktif, logout POST dengan CSRF, serta ganti kata sandi telah diuji di SQLite. Route internal dilindungi dan route registrasi publik tidak tersedia. |
 | FR-02 | Manajemen pengguna dan RBAC | IMPLEMENTED | Fungsi akun dan policy Owner/Admin teruji di SQLite. Atas keputusan pengguna, pengujian request bersamaan terhadap Owner aktif terakhir pada MySQL/MariaDB terisolasi ditunda sampai tahap integration testing. |
 | FR-03 | Manajemen pelanggan | IMPLEMENTED | Daftar, detail, validasi, arsip/pulihkan, guard pesanan aktif dan policy teruji di SQLite. Daftar dan detail menjelaskan alasan arsip tidak tersedia saat ada pesanan aktif. Uji konkurensi MySQL/MariaDB ditunda ke tahap integration testing. |
-| FR-04 | Manajemen pesanan | IMPLEMENTED | Alur pesanan dan policy teruji di SQLite. Pengguna mengonfirmasi checklist manual Tahap 3B lulus. Pengeluaran bahan kini meneruskan pesanan ke `ready_production`. Transisi lanjutan dan konkurensi InnoDB masih tertunda. |
+| FR-04 | Manajemen pesanan | IMPLEMENTED | Alur pesanan dan policy teruji di SQLite. Pengguna mengonfirmasi checklist manual Tahap 3B lulus. FR-07 dan FR-08 melengkapi transisi dari pengeluaran bahan sampai selesai. Konkurensi InnoDB masih tertunda. |
 | FR-05 | Desain/revisi/persetujuan | IMPLEMENTED | Tes SQLite dan `Storage::fake` lulus, dan pengguna mengonfirmasi pengujian manual FR-05. Migration tercatat di batch 5. Uji konkurensi InnoDB tetap menunggu integration testing. |
 | FR-06 | Master persediaan | VERIFIED | Master bahan teruji di SQLite. Migration MariaDB berjalan di batch 6, dan pengguna mengonfirmasi seluruh 25 acceptance test manual FR-06 lulus. Guard unit dan arsip baru teruji pada suite FR-07. Konkurensi lintas modul menunggu integration testing. |
-| FR-07 | Kebutuhan bahan/pergerakan stok | IMPLEMENTED | Kebutuhan multi-bahan, jurnal stok, koreksi, dan pengeluaran atomik lulus di SQLite. Migration pengembangan, pengujian browser, dan konkurensi InnoDB masih tertunda. |
-| FR-08 | Produksi | NOT_STARTED | FR-07 menyimpan catatan awal `waiting_queue`. Halaman antrean serta transisi cetak, finishing, dan selesai merupakan tahap berikutnya. |
+| FR-07 | Kebutuhan bahan/pergerakan stok | VERIFIED | Pengguna mengonfirmasi pengujian manual berhasil. Ketiga migration lokal sudah diterapkan dan regresi SQLite in-memory lulus. Pengujian konkurensi InnoDB tetap tertunda sampai integration testing pada database terisolasi. |
+| FR-08 | Produksi | VERIFIED | Pengguna mengonfirmasi seluruh acceptance testing manual berhasil. Antrean, detail, transisi, dan riwayat lulus di SQLite. Pengujian konkurensi InnoDB tetap tertunda sampai integration testing terisolasi. |
 | FR-09 | Dashboard | IN_PROGRESS | Dashboard dilindungi login dan memakai identitas sesi serta navigasi berdasarkan policy. Metrik menurut role, kartu statistik, dan perhitungan H+3 dan terlambat masih tertunda. Zona waktu aplikasi sudah `Asia/Jakarta`. |
 | FR-10 | Laporan | NOT_STARTED | Belum ada tabel laporan, filter, ringkasan, pagination, atau cakupan riwayat dan role. |
 
@@ -72,8 +72,9 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, dan
 | UI responsif, validasi dan flash message | IN_PROGRESS | Login responsif, layout menyesuaikan sidebar di layar sempit, pesan sukses terpusat, dan form akun memiliki error per field. Tampilan belum diperiksa di browser. |
 | Tes otomatis Tahap 1 | VERIFIED | `php artisan test --do-not-cache-result` lulus 29 tes dan 275 assertion di SQLite in-memory. Pint pada file PHP terkait dan `git diff --check` lulus. |
 | Integrasi lintas role dan konkurensi stok | NOT_STARTED | Belum ada tes integrasi PRD §9 atau tes row lock pada MySQL terisolasi. |
-| Build frontend | VERIFIED | `npm.cmd run build` pada Tahap 6 lulus dengan Vite 6.4.6 dan 61 modul. Manifest, CSS dan JavaScript terbentuk dengan override Rollup WebAssembly yang sama. |
-| Tes otomatis Tahap 6 | VERIFIED | `php artisan test --compact --do-not-cache-result` lulus 102 tes dan 1.458 assertion pada SQLite in-memory, termasuk 18 tes baru FR-07. |
+| Build frontend | VERIFIED | Pengujian ulang `npm.cmd run build` pada finalisasi FR-08 lulus dengan Vite 6.4.6 dan 61 modul. Manifest, CSS, dan JavaScript terbentuk. |
+| Tes otomatis Tahap 7 | VERIFIED | Pengujian ulang `php artisan test --compact --do-not-cache-result` pada finalisasi FR-08 lulus 109 tes dan 1.669 assertion di SQLite in-memory, termasuk tujuh feature test FR-08 dan regresi FR-01 sampai FR-07. |
+| Tes otomatis Tahap 6 | VERIFIED | Pengujian ulang `php artisan test --compact --do-not-cache-result` pada finalisasi FR-07 lulus 102 tes dan 1.458 assertion di SQLite in-memory, termasuk 18 tes FR-07. |
 | Tes otomatis Tahap 5 | VERIFIED | `php artisan test --do-not-cache-result` lulus 84 tes dan 1.080 assertion pada SQLite in-memory, termasuk 17 skenario master bahan dan regresi FR-01 sampai FR-05. Pint, daftar middleware 8 route master bahan, dan `git diff --check` lulus. |
 | Tes otomatis Tahap 4 | VERIFIED | Seluruh suite lulus 67 tes dan 861 assertion pada SQLite in-memory. Tes desain memakai file sintetis dan `Storage::fake`. Pint pada file PHP terkait, `git diff --check`, dan pemeriksaan middleware empat route desain lulus. |
 | Tes otomatis Tahap 3B | VERIFIED | Seluruh suite lulus 51 tes dan 686 assertion pada SQLite in-memory. Pint file terkait, `git diff --check`, dan pemeriksaan middleware route utama lulus. |
@@ -83,7 +84,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, dan
 
 ## 5. Tugas saat ini dan langkah berikutnya
 
-**Target berikutnya adalah pengujian manual FR-07.** Operator menjalankan tiga migration maju pada target lokal yang diperiksa dan menguji alur browser menggunakan data sintetis. Setelah itu FR-08 dapat memakai `production_histories` sebagai sumber tahap produksi, dimulai dari `waiting_queue`. Uji integrasi PRD bagian 9 dan konkurensi MySQL/MariaDB tetap dijadwalkan sebelum demo.
+**Target implementasi berikutnya adalah FR-09 Dashboard Operasional.** Gunakan status pesanan, riwayat produksi terbaru, dan jurnal stok untuk metrik sesuai role. Pakai tanggal kalender Asia/Jakarta untuk tenggat H+3 inklusif dan pisahkan hitungan pesanan terlambat. Uji integrasi PRD bagian 9 dan konkurensi MySQL/MariaDB tetap dijadwalkan sebelum demo.
 
 ## 6. Kendala, asumsi, dan verifikasi tertunda
 
@@ -96,6 +97,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, dan
 - Pada MySQL/MariaDB terisolasi, uji dua pesanan yang bersaing atas stok yang sama dan pengeluaran multi-bahan dengan urutan input terbalik. Periksa satu pemenang ketika persediaan cukup untuk satu pesanan, saldo nonnegatif, dan riwayat muncul hanya untuk transaksi yang selesai.
 - Uji konfirmasi ganda, pengiriman ulang stok manual dengan token sama, serta koreksi ganda dengan token sama dan berbeda. Periksa masing-masing perubahan saldo hanya tercatat sekali.
 - Uji pembatalan dan konfirmasi bersamaan, perubahan atau penghapusan kebutuhan dan konfirmasi dari formulir lama, serta arsip atau perubahan satuan bersamaan dengan kebutuhan baru, koreksi, transaksi stok, atau pengeluaran. Periksa hasil mengikuti pemegang lock pertama, formulir kedaluwarsa ditolak, dan bahan arsip tidak dipakai pada transaksi baru. SQLite tidak membuktikan lock wait, deadlock, atau isolasi snapshot InnoDB.
+- Untuk FR-08, kirim aksi tahap yang sama dari dua sesi Production menggunakan ID riwayat awal yang sama pada MySQL/MariaDB terisolasi. Permintaan kedua harus menunggu lock pesanan dan kemudian ditolak setelah membaca tahap terbaru. Pastikan satu entri tahap, status pesanan konsisten, serta stok dan jurnal tetap sama. Uji juga penyelesaian bersamaan dengan pengarsipan Admin dan pastikan hanya pesanan terminal yang bisa diarsipkan.
 - MariaDB lokal dapat diakses kembali pada Tahap 3B. `php artisan migrate:status` mengonfirmasi batch 4 sudah diterapkan. Pemeriksaan dilakukan baca-saja.
 - Tampilan pelanggan di browser, alur bisnis lintas modul, serta deteksi deadlock atau lock wait pada database terisolasi masih tertunda.
 
@@ -239,6 +241,35 @@ Pengujian manual FR-07 pada lingkungan lokal dengan data sintetis
 3. Siapkan pesanan dengan desain disetujui dan dua bahan. Tambah, ubah, dan hapus kebutuhan. Periksa saldo tetap selama penyusunan kebutuhan. Konfirmasi saat stok kurang, lalu isi saldo dan ulangi. Cocokkan kedua pengeluaran, kedua saldo, dan status siap produksi.
 4. Buka pesanan pada dua tab. Ubah kebutuhan pada tab pertama dan kirim formulir lama dari tab kedua sebelum memakai formulir terbaru. Kirim ulang konfirmasi yang sudah berhasil dan periksa saldo. Coba batalkan pesanan siap produksi sebagai Admin.
 5. Uji arsip bahan stok nol yang masih dipakai pesanan aktif, perubahan satuan dengan riwayat, filter jurnal, dan rincian bahan. Periksa akses baca Owner/Admin, cakupan Production, dan penolakan Designer.
+
+### 2026-12-03 — Finalisasi FR-07
+
+- Pengguna mengonfirmasi pengujian manual FR-07 berhasil. Pemeriksaan baca-saja memastikan `order_materials`, `stock_movements`, dan `production_histories` berstatus `Ran` pada batch 7, 8, dan 9. Ketiganya memakai InnoDB.
+- Pengujian ulang lulus dengan 102 tes dan 1.458 assertion di SQLite in-memory. `npm.cmd run build` lulus dengan Vite 6.4.6 dan 61 modul.
+- Saat audit dimulai, `main` dan referensi lokal `origin/main` menunjuk commit FR-07 `5e78a77`. Working tree dan staging bersih. Audit mencakup 37 file pada commit tersebut dan pemeriksaan file untracked. Pemeriksaan diff tidak menemukan kredensial, data pelanggan nyata, atau file desain yang disertakan. Aturan ignore untuk konfigurasi lokal, file privat, dan aset build terkonfirmasi. `git diff --check` lulus.
+- FR-07 berstatus `VERIFIED` untuk pengujian fungsional. Skenario konkurensi InnoDB tetap tercatat di bagian 6. FR-08 ditetapkan sebagai target berikutnya.
+
+### 2026-12-03 — Tahap 7 Manajemen Produksi (FR-08)
+
+- Baseline Git `5e78a77` pada `main` dan referensi lokal `origin/main`. Pembaruan finalisasi FR-07 pada `PROGRESS.md` dipertahankan. Pemeriksaan baca-saja menunjukkan semua migration sudah `Ran`, dengan `production_histories` di batch 9. Tahap ini menggunakan tabel dan unique constraint pasangan pesanan–tahap tersebut.
+- Antrean menggunakan desain versi terbaru yang disetujui, bukti pengeluaran yang cocok satu per satu dengan kebutuhan, dan urutan penuh riwayat yang konsisten dengan status pesanan. Pencarian memakai kode atau judul. Tenggat terdekat menjadi urutan awal dengan ID sebagai pemecah seri. Ringkasan per tahap mengikuti pencarian dan rentang tenggat. Filter tahap menyaring tabel, sementara ringkasan terus menampilkan hitungan setiap tahap.
+- `ProductionManagement` memakai transaksi dan penguncian pesanan dari `OrderManagement`. Pemeriksaan ulang role, desain, pengeluaran, urutan riwayat, dan ID tahap dari form dilakukan setelah lock. Aksi eksplisit menambahkan riwayat `printing`, `finishing`, atau `completed` dengan pelaku sesi, waktu, dan catatan opsional. Status pesanan menjadi `in_production` saat mulai cetak, tetap pada saat finishing, dan menjadi `completed` saat selesai. Stok dan entri awal `waiting_queue` dipertahankan.
+- Controller, Form Request, policy, route, dan Blade produksi menambah antrean, detail, dan timeline. Owner/Admin memantau, Production memantau dan mengubah tahap, Designer/Inventory membaca label tahap pada detail pesanan sesuai cakupan lama. Pesanan lengkap yang diarsipkan tetap dapat dibaca dari detail. Unduhan desain tetap memakai route privat FR-05.
+- `php artisan test --compact --do-not-cache-result` lulus 109 tes dan 1.669 assertion. Cakupan mencakup alur dari pengeluaran bahan FR-07 sampai selesai, rollback setelah tulis riwayat dan status, request lama atau berulang, akses role, serta pencarian, filter, pagination, dan arsip. Pint, `git diff --check`, dan `npm.cmd run build` lulus. Lima route produksi memakai autentikasi, middleware akun aktif, dan policy. MariaDB menerima persiapan lima varian kueri antrean tanpa menjalankan kueri tersebut.
+- FR-08 berstatus `IMPLEMENTED`. Verifikasi browser dan konkurensi InnoDB masih tertunda. Target implementasi berikutnya adalah FR-09 Dashboard Operasional.
+
+Pengujian manual FR-08 pada lingkungan lokal dengan data sintetis
+
+1. Setelah Inventory berhasil mengeluarkan bahan, buka menu Produksi. Periksa antrean, pengurutan tenggat, filter tahap, dan bahwa pesanan menunggu bahan tidak muncul.
+2. Sebagai Production, buka detail dan unduh desain final. Jalankan **Mulai cetak**, **Mulai finishing**, lalu **Selesaikan produksi**. Cocokkan tahap, pelaku, waktu, catatan dan status pesanan. Pastikan saldo serta jurnal stok tetap.
+3. Gunakan dua tab untuk mencoba formulir tahap yang telah kedaluwarsa. Masuk sebagai Owner atau Admin untuk melihat timeline tanpa aksi perubahan. Setelah Admin mengarsipkan pesanan selesai, periksa bahwa riwayat masih terbuka dari detail pesanan arsip.
+
+### 2026-12-03 — Finalisasi FR-08
+
+- Pengguna mengonfirmasi seluruh acceptance testing manual FR-08 berhasil. Status FR-08 menjadi `VERIFIED` untuk cakupan fungsional. Pengujian dua operator serta penyelesaian bersamaan dengan pengarsipan di InnoDB tetap tertunda sebagaimana dicatat di bagian 6.
+- Pengujian ulang lulus dengan 109 tes dan 1.669 assertion di SQLite in-memory. `npm.cmd run build` lulus dengan Vite 6.4.6 dan 61 modul. Pemeriksaan baca-saja `migrate:status` menunjukkan seluruh migration `Ran`, termasuk `production_histories` pada batch 9.
+- Audit checkpoint dari `5e78a77` mencakup tujuh file tracked yang berubah dan delapan file baru. Tidak ditemukan kredensial, file desain privat, database lokal, atau data pelanggan nyata dalam kandidat commit. Data kontak pada tes merupakan fixture sintetis. Aturan Git ignore dan `git diff --check` terverifikasi. Staging kosong.
+- Target berikutnya adalah FR-09 Dashboard Operasional.
 
 ## 8. Format pencatatan pekerjaan selanjutnya
 

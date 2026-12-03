@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\DesignApprovalStatus;
 use App\Enums\OrderStatus;
+use App\Enums\ProductionStatus;
 use App\Enums\Role;
+use App\Enums\StockMovementType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 class Order extends Model
 {
@@ -82,6 +85,59 @@ class Order extends Model
             ->first(['id']) === null;
     }
 
+    public function scopeWithConfirmedMaterialIssue(Builder $query): Builder
+    {
+        return $query->whereHas('orderMaterials')
+            ->whereDoesntHave('orderMaterials', fn (Builder $requirements) => $requirements
+                ->whereNotExists(fn (QueryBuilder $issue) => $issue->selectRaw('1')->from('stock_movements')
+                    ->whereColumn('stock_movements.order_id', 'order_materials.order_id')
+                    ->whereColumn('stock_movements.material_id', 'order_materials.material_id')
+                    ->whereColumn('stock_movements.quantity', 'order_materials.quantity')
+                    ->where('stock_movements.type', StockMovementType::Out)
+                    ->whereNull('stock_movements.reverses_id')))
+            ->whereDoesntHave('stockMovements', fn (Builder $movements) => $movements
+                ->whereNotExists(fn (QueryBuilder $requirement) => $requirement->selectRaw('1')->from('order_materials')
+                    ->whereColumn('order_materials.order_id', 'stock_movements.order_id')
+                    ->whereColumn('order_materials.material_id', 'stock_movements.material_id')));
+    }
+
+    public function scopeAtProductionStage(Builder $query, ProductionStatus $stage): Builder
+    {
+        $history = $stage->history();
+
+        // The exact count and ascending IDs ensure the complete sequence ends at this stage.
+        return $query->where('orders.status', $stage->orderStatus())
+            ->has('productionHistories', '=', count($history))
+            ->whereExists(function (QueryBuilder $sequence) use ($history): void {
+                $sequence->selectRaw('1')->from('production_histories as stage_0')
+                    ->whereColumn('stage_0.order_id', 'orders.id')
+                    ->where('stage_0.status', $history[0]);
+
+                foreach (array_slice($history, 1, null, true) as $index => $status) {
+                    $current = 'stage_'.$index;
+                    $previous = 'stage_'.($index - 1);
+                    $sequence->join('production_histories as '.$current, $current.'.order_id', '=', 'stage_0.order_id')
+                        ->whereColumn($current.'.id', '>', $previous.'.id')
+                        ->where($current.'.status', $status);
+                }
+            });
+    }
+
+    public function scopeInProductionWorkflow(Builder $query, ?ProductionStatus $stage = null): Builder
+    {
+        $query->whereHas('approvedDesign')->withConfirmedMaterialIssue();
+
+        if ($stage !== null) {
+            return $query->atProductionStage($stage);
+        }
+
+        return $query->where(function (Builder $stages): void {
+            foreach (ProductionStatus::cases() as $stage) {
+                $stages->orWhere(fn (Builder $phase) => $phase->atProductionStage($stage));
+            }
+        });
+    }
+
     public function designRevisions(): HasMany
     {
         return $this->hasMany(DesignRevision::class)->chaperone('order');
@@ -100,6 +156,11 @@ class Order extends Model
     public function productionHistories(): HasMany
     {
         return $this->hasMany(ProductionHistory::class);
+    }
+
+    public function latestProductionHistory(): HasOne
+    {
+        return $this->hasOne(ProductionHistory::class)->latestOfMany();
     }
 
     public function latestDesignRevision(): HasOne

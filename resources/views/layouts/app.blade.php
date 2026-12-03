@@ -108,6 +108,9 @@
                 @can('viewAny', \App\Models\Order::class)
                     <a href="{{ route('orders.index') }}" @if (request()->routeIs('orders.*')) aria-current="page" @endif>Pesanan</a>
                 @endcan
+                @can('viewAny', \App\Models\ProductionHistory::class)
+                    <a href="{{ route('production.index') }}" @if (request()->routeIs('production.*')) aria-current="page" @endif>Produksi</a>
+                @endcan
                 @can('viewAny', \App\Models\Material::class)
                     <a href="{{ route('materials.index') }}" @if (request()->routeIs('materials.*')) aria-current="page" @endif>Persediaan</a>
                 @endcan

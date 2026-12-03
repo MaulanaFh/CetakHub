@@ -7,6 +7,7 @@ use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderMaterialController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\ProductionController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\UserController;
@@ -16,6 +17,7 @@ use App\Models\DesignRevision;
 use App\Models\Material;
 use App\Models\Order;
 use App\Models\OrderMaterial;
+use App\Models\ProductionHistory;
 use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -122,6 +124,17 @@ Route::middleware(['auth:web', EnsureActiveUser::class])->group(function () {
             Route::post('/', 'store')->name('store');
             Route::get('/{stockMovement}/correction', 'correction')->name('correction');
             Route::post('/{stockMovement}/reverse', 'reverse')->name('reverse');
+        });
+    });
+
+    Route::prefix('production')->name('production.')->controller(ProductionController::class)->group(function () {
+        Route::get('/', 'index')->middleware('can:viewAny,'.ProductionHistory::class)->name('index');
+        Route::get('/{order}', 'show')->withTrashed()->middleware('can:view,'.ProductionHistory::class.',order')->name('show');
+
+        Route::middleware('can:advance,'.ProductionHistory::class.',order')->group(function () {
+            Route::post('/{order}/start-printing', 'startPrinting')->withTrashed()->name('start-printing');
+            Route::post('/{order}/start-finishing', 'startFinishing')->withTrashed()->name('start-finishing');
+            Route::post('/{order}/complete', 'complete')->withTrashed()->name('complete');
         });
     });
 });

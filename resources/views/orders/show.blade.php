@@ -22,6 +22,15 @@
                 @endif
             </dd>
             <dt>Tenggat</dt><dd>{{ $order->deadline->format('d/m/Y') }}</dd>
+            @if ($productionStage !== null)
+                <dt>Tahap produksi</dt>
+                <dd>
+                    {{ $productionStage->label() }}
+                    @can('view', [\App\Models\ProductionHistory::class, $order])
+                        <a href="{{ route('production.show', $order) }}">Lihat riwayat produksi</a>
+                    @endcan
+                </dd>
+            @endif
             <dt>Bahan diminta</dt><dd>{{ $order->requested_material ?? '—' }}</dd>
             @if ($role !== \App\Enums\Role::Inventory)
                 <dt>Spesifikasi</dt><dd class="whitespace-pre-line">{{ $order->description }}</dd>
