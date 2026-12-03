@@ -38,6 +38,9 @@ class DesignRevisionController extends Controller
 
     public function download(Order $order, DesignRevision $designRevision): StreamedResponse
     {
+        abort_unless(preg_match('/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:pdf|png|jpe?g)\z/', $designRevision->file_path) === 1,
+            404, 'File desain tidak tersedia.');
+
         try {
             $stream = Storage::disk(DesignRevision::DISK)->readStream($designRevision->file_path);
         } catch (FilesystemException) {

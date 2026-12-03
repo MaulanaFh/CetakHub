@@ -8,22 +8,22 @@
 
         <div>
             <label for="name">Nama pelanggan</label>
-            <input id="name" name="name" type="text" value="{{ old('name', $customer->name) }}" maxlength="255" required>
+            <input id="name" name="name" type="text" value="{{ is_string(old('name')) ? old('name') : $customer->name }}" maxlength="255" required>
             <x-field-error name="name" />
         </div>
         <div>
             <label for="phone">Nomor telepon</label>
-            <input id="phone" name="phone" type="tel" value="{{ old('phone', $customer->phone) }}" maxlength="20" required>
+            <input id="phone" name="phone" type="tel" value="{{ is_string(old('phone')) ? old('phone') : $customer->phone }}" maxlength="20" required>
             <x-field-error name="phone" />
         </div>
         <div>
             <label for="email">Email (opsional)</label>
-            <input id="email" name="email" type="email" value="{{ old('email', $customer->email) }}" maxlength="255">
+            <input id="email" name="email" type="email" value="{{ is_scalar(old('email', $customer->email)) ? old('email', $customer->email) : '' }}" maxlength="255">
             <x-field-error name="email" />
         </div>
         <div>
             <label for="address">Alamat (opsional)</label>
-            <textarea id="address" name="address" class="w-full rounded-md border border-slate-400 p-2" rows="4" maxlength="1000">{{ old('address', $customer->address) }}</textarea>
+            <textarea id="address" name="address" class="w-full rounded-md border border-slate-400 p-2" rows="4" maxlength="1000">{{ is_scalar(old('address', $customer->address)) ? old('address', $customer->address) : '' }}</textarea>
             <x-field-error name="address" />
         </div>
 

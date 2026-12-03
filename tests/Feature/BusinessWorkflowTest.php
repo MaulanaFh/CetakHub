@@ -287,10 +287,16 @@ class BusinessWorkflowTest extends TestCase
         $this->assertDatabaseCount('users', 3);
 
         $login = $this->switchUser($designer);
-        $this->actingAs($admin)->patch(route('users.status', $designer), ['is_active' => false])->assertSessionHasNoErrors();
-        $this->assertFalse($designer->fresh()->is_active);
+        session()->flush();
         Auth::forgetGuards();
         $sessionCookie = config('session.cookie');
+        $adminLogin = $this->login($admin);
+        $this->withCookie($sessionCookie, $adminLogin->getCookie($sessionCookie)->getValue())
+            ->patch(route('users.status', $designer), ['is_active' => false])
+            ->assertRedirectToRoute('users.show', $designer)->assertSessionHasNoErrors();
+        $this->assertFalse($designer->fresh()->is_active);
+        session()->flush();
+        Auth::forgetGuards();
         $this->withCookie($sessionCookie, $login->getCookie($sessionCookie)->getValue())
             ->get(route('reports.orders'))->assertRedirectToRoute('login')
             ->assertSessionHasErrors(['email' => 'Sesi akun sudah tidak berlaku.']);

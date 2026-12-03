@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\CustomerOrderLifecycle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -240,7 +241,7 @@ class DesignManagementTest extends TestCase
         $this->get(route('orders.designs.download', [$other, $revision]))->assertNotFound();
         $this->patchJson(route('orders.designs.approve', [$other, $revision]))->assertNotFound();
         $this->assertSame(DesignApprovalStatus::Pending, $revision->fresh()->approval_status);
-        $this->get('/storage/'.$revision->file_path)->assertForbidden();
+        $this->get('/storage/'.$revision->file_path)->assertNotFound();
     }
 
     public function test_inventory_sees_only_approval_status_and_production_can_download_only_final_design(): void
@@ -366,6 +367,44 @@ class DesignManagementTest extends TestCase
         $this->assertDatabaseCount('design_revisions', 1);
         $this->assertSame(OrderStatus::InDesign, $newOrder->fresh()->status);
         $this->assertSame(self::PDF, Storage::disk(DesignRevision::DISK)->get($existing->file_path));
+    }
+
+    public function test_showing_design_history_uses_a_constant_number_of_queries(): void
+    {
+        $order = $this->order();
+        $designer = $this->actor(Role::Designer);
+        $this->actingAs($designer, 'web');
+        $first = DesignRevision::factory()->for($order)->for($designer, 'uploader')->create();
+
+        DB::enableQueryLog();
+        $this->get(route('orders.show', $order))->assertOk()
+            ->assertSee(route('orders.designs.download', [$order, $first]));
+        $singleRevision = count(DB::getQueryLog());
+
+        $last = $first;
+        for ($version = 2; $version <= 50; $version++) {
+            $last = DesignRevision::factory()->for($order)->for($designer, 'uploader')->create(['version' => $version]);
+        }
+
+        DB::flushQueryLog();
+        $this->get(route('orders.show', $order))->assertOk()
+            ->assertSee(route('orders.designs.download', [$order, $first]))
+            ->assertSee(route('orders.designs.download', [$order, $last]));
+        $fiftyRevisions = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertSame($singleRevision, $fiftyRevisions, 'Riwayat desain harus memakai jumlah kueri tetap.');
+    }
+
+    public function test_download_rejects_an_internal_name_outside_the_design_filename_format(): void
+    {
+        $order = $this->order();
+        $revision = DesignRevision::factory()->for($order)->create(['file_path' => 'unrelated.pdf']);
+        Storage::disk(DesignRevision::DISK)->put($revision->file_path, self::PDF);
+
+        $this->actingAs($this->actor(Role::Admin), 'web')
+            ->get(route('orders.designs.download', [$order, $revision]))
+            ->assertNotFound()->assertDontSee($revision->file_path);
     }
 
     private function order(OrderStatus $status = OrderStatus::InDesign): Order

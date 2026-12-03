@@ -11,7 +11,7 @@
 
             <div>
                 <label for="email">Email</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
+                <input id="email" name="email" type="email" value="{{ is_string(old('email')) ? old('email') : '' }}" autocomplete="username" required autofocus>
                 <x-field-error name="email" />
             </div>
 

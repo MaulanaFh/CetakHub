@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,11 +12,13 @@ class EnsureActiveUser
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()->canSignIn()) {
+        $user = $request->user();
+        $version = $request->session()->get(User::SESSION_VERSION_KEY);
+        if ($user->canSignIn() && is_int($version) && $version === $user->session_version) {
             return $next($request);
         }
 
-        Auth::guard('web')->logout();
+        Auth::guard('web')->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

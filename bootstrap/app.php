@@ -1,11 +1,11 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveUser;
+use Illuminate\Contracts\Session\Middleware\AuthenticatesSessions;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Env;
 
 $app = Application::configure(basePath: dirname(__DIR__))
@@ -17,7 +17,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
-        $middleware->prependToPriorityList(SubstituteBindings::class, EnsureActiveUser::class);
+        $middleware->prependToPriorityList(AuthenticatesSessions::class, EnsureActiveUser::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

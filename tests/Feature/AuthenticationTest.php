@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
@@ -91,6 +92,29 @@ class AuthenticationTest extends TestCase
             ->assertRedirectToRoute('dashboard');
     }
 
+    public function test_bcrypt_password_inputs_must_match_the_supported_byte_limit(): void
+    {
+        $password = str_repeat('é', 36);
+        $user = User::factory()->create(['password' => Hash::make($password)]);
+
+        $this->postJson(route('login.store'), [
+            'email' => $user->email,
+            'password' => $password.'a',
+        ])->assertUnprocessable()->assertJsonPath('errors.email.0', 'Email atau kata sandi salah.');
+        $this->assertGuest('web');
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => $password,
+        ])->assertRedirectToRoute('dashboard');
+        $this->putJson(route('password.update'), [
+            'current_password' => $password.'a',
+            'password' => 'new-test-password',
+            'password_confirmation' => 'new-test-password',
+        ])->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->assertTrue(Hash::check($password, $user->fresh()->password));
+    }
+
     #[TestWith(['dashboard'])]
     #[TestWith(['home'])]
     public function test_an_existing_session_is_invalidated_when_the_account_is_disabled(string $route): void
@@ -105,6 +129,91 @@ class AuthenticationTest extends TestCase
             ->assertSessionHasErrors(['email' => 'Sesi akun sudah tidak berlaku.']);
         $this->assertGuest('web');
         $this->get(route('login'))->assertOk();
+    }
+
+    #[TestWith(['users.status', 'patch', 'array'])]
+    #[TestWith(['users.update', 'put', 'array'])]
+    #[TestWith(['users.status', 'patch', 'database'])]
+    public function test_an_old_session_cannot_resume_after_account_reactivation(string $route, string $method, string $sessionDriver): void
+    {
+        config(['session.driver' => $sessionDriver]);
+        $staff = User::factory()->create(['role' => Role::Designer->value]);
+        $admin = User::factory()->create(['role' => Role::Admin->value]);
+        $cookie = config('session.cookie');
+        $credentials = ['email' => $staff->email, 'password' => 'password'];
+        $oldLogin = $this->post(route('login.store'), $credentials)->assertRedirectToRoute('dashboard')->getCookie($cookie);
+        $this->assertAuthenticatedAs($staff, 'web');
+        if ($sessionDriver === 'database') {
+            $this->assertDatabaseHas('sessions', ['id' => $oldLogin->getValue(), 'user_id' => $staff->id]);
+        }
+
+        session()->flush();
+        Auth::forgetGuards();
+        $adminLogin = $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+            ->assertRedirectToRoute('dashboard')->getCookie($cookie);
+        $this->assertAuthenticatedAs($admin, 'web');
+        $this->withCookie($cookie, $adminLogin->getValue());
+
+        $details = $method === 'put' ? ['name' => $staff->name, 'email' => $staff->email] : [];
+        $this->{$method}(route($route, $staff), $details + ['is_active' => false])->assertRedirectToRoute('users.show', $staff);
+        $this->assertFalse($staff->fresh()->is_active);
+        $this->{$method}(route($route, $staff), $details + ['is_active' => true])->assertRedirectToRoute('users.show', $staff);
+        $this->assertTrue($staff->fresh()->is_active);
+        $this->assertSame($staff->password, $staff->fresh()->password);
+
+        session()->flush();
+        Auth::forgetGuards();
+        $rejected = $this->withCookie($cookie, $oldLogin->getValue())->get(route('dashboard'))
+            ->assertRedirectToRoute('login')->assertSessionHasErrors(['email' => 'Sesi akun sudah tidak berlaku.']);
+        $this->assertGuest('web');
+
+        $newLogin = $this->withCookie($cookie, $rejected->getCookie($cookie)->getValue())
+            ->post(route('login.store'), $credentials)->assertRedirectToRoute('dashboard')->getCookie($cookie);
+        session()->flush();
+        Auth::forgetGuards();
+        $this->withCookie($cookie, $newLogin->getValue())->get(route('dashboard'))->assertOk();
+        $this->assertAuthenticatedAs($staff, 'web');
+    }
+
+    public function test_a_session_without_an_account_version_requires_a_new_login(): void
+    {
+        $staff = User::factory()->create();
+        $cookie = config('session.cookie');
+        $login = $this->post(route('login.store'), ['email' => $staff->email, 'password' => 'password'])
+            ->assertRedirectToRoute('dashboard')->getCookie($cookie);
+        session()->forget(User::SESSION_VERSION_KEY);
+        session()->save();
+
+        session()->flush();
+        Auth::forgetGuards();
+        $this->withCookie($cookie, $login->getValue())->get(route('dashboard'))->assertRedirectToRoute('login');
+        $this->assertGuest('web');
+    }
+
+    public function test_a_rolled_back_deactivation_keeps_the_account_and_its_session_active(): void
+    {
+        $staff = User::factory()->create(['role' => Role::Designer->value]);
+        $admin = User::factory()->create(['role' => Role::Admin->value]);
+        $cookie = config('session.cookie');
+        $login = $this->post(route('login.store'), ['email' => $staff->email, 'password' => 'password'])
+            ->assertRedirectToRoute('dashboard')->getCookie($cookie);
+        session()->flush();
+        Auth::forgetGuards();
+
+        Event::listen('eloquent.updated: '.User::class, static function (User $user) use ($staff): void {
+            if ($user->is($staff) && $user->wasChanged('is_active')) {
+                throw new \RuntimeException('Kegagalan penonaktifan sintetis.');
+            }
+        });
+        $this->actingAs($admin, 'web')->patch(route('users.status', $staff), ['is_active' => false])
+            ->assertInternalServerError();
+        $current = $staff->fresh();
+        $this->assertTrue($current->is_active);
+        $this->assertSame($staff->session_version, $current->session_version);
+
+        session()->flush();
+        Auth::forgetGuards();
+        $this->withCookie($cookie, $login->getValue())->get(route('dashboard'))->assertOk();
     }
 
     public function test_logout_requires_post_and_invalidates_the_session(): void
@@ -177,5 +286,77 @@ class AuthenticationTest extends TestCase
         ])->assertRedirectToRoute('password.edit');
         $this->assertTrue(Hash::check('new-test-password', $user->fresh()->password));
         $this->assertFalse(Hash::check('password', $user->fresh()->password));
+    }
+
+    public function test_password_change_keeps_the_current_session_and_rejects_the_other_session(): void
+    {
+        $user = User::factory()->create();
+        $credentials = ['email' => $user->email, 'password' => 'password'];
+        $cookie = config('session.cookie');
+        $other = $this->post(route('login.store'), $credentials)->assertRedirectToRoute('dashboard')->getCookie($cookie);
+        session()->flush();
+        Auth::forgetGuards();
+        $this->assertGuest('web');
+        $current = $this->post(route('login.store'), $credentials)->assertRedirectToRoute('dashboard')->getCookie($cookie);
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertNotSame($other->getValue(), $current->getValue());
+        session()->flush();
+        Auth::forgetGuards();
+
+        $updated = $this->withCookie($cookie, $current->getValue())->put(route('password.update'), [
+            'current_password' => 'password',
+            'password' => 'new-test-password',
+            'password_confirmation' => 'new-test-password',
+        ])->assertRedirectToRoute('password.edit')->getCookie($cookie);
+        $this->assertNotSame($current->getValue(), $updated->getValue());
+        session()->flush();
+        Auth::forgetGuards();
+
+        $this->withCookie($cookie, $updated->getValue())->get(route('dashboard'))->assertOk();
+        session()->flush();
+        Auth::forgetGuards();
+        $this->withCookie($cookie, $other->getValue())->get(route('dashboard'))->assertRedirectToRoute('login');
+        $this->assertGuest('web');
+    }
+
+    public function test_an_administrative_password_reset_rejects_an_existing_session(): void
+    {
+        $staff = User::factory()->create(['role' => Role::Designer->value]);
+        $admin = User::factory()->create(['role' => Role::Admin->value]);
+        $cookie = config('session.cookie');
+        $old = $this->post(route('login.store'), ['email' => $staff->email, 'password' => 'password'])
+            ->assertRedirectToRoute('dashboard')->getCookie($cookie);
+        session()->flush();
+        Auth::forgetGuards();
+
+        $this->actingAs($admin, 'web')->put(route('users.update', $staff), [
+            'name' => $staff->name,
+            'email' => $staff->email,
+            'password' => 'reset-test-password',
+            'password_confirmation' => 'reset-test-password',
+        ])->assertRedirectToRoute('users.show', $staff);
+        $this->assertTrue(Hash::check('reset-test-password', $staff->fresh()->password));
+        session()->flush();
+        Auth::forgetGuards();
+
+        $this->withCookie($cookie, $old->getValue())->get(route('dashboard'))->assertRedirectToRoute('login');
+    }
+
+    public function test_a_cancelled_password_write_does_not_report_success_or_change_the_session(): void
+    {
+        $user = User::factory()->create();
+        $cookie = config('session.cookie');
+        $current = $this->actingAs($user, 'web')->get(route('password.edit'))->assertOk()->getCookie($cookie);
+        $sessionId = session()->getId();
+        Event::listen('eloquent.updating: '.User::class, static fn (): bool => false);
+
+        $this->withCookie($cookie, $current->getValue())->put(route('password.update'), [
+            'current_password' => 'password',
+            'password' => 'new-test-password',
+            'password_confirmation' => 'new-test-password',
+        ])->assertInternalServerError();
+
+        $this->assertSame($sessionId, session()->getId());
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 }

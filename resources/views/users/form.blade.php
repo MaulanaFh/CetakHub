@@ -20,13 +20,13 @@
 
             <div>
                 <label for="name">Nama</label>
-                <input id="name" name="name" type="text" value="{{ old('name', $account->name) }}" maxlength="255" required>
+                <input id="name" name="name" type="text" value="{{ is_string(old('name')) ? old('name') : $account->name }}" maxlength="255" required>
                 <x-field-error name="name" />
             </div>
 
             <div>
                 <label for="email">Email</label>
-                <input id="email" name="email" type="email" value="{{ old('email', $account->email) }}" maxlength="255" required>
+                <input id="email" name="email" type="email" value="{{ is_string(old('email')) ? old('email') : $account->email }}" maxlength="255" required>
                 <x-field-error name="email" />
             </div>
 
@@ -46,8 +46,9 @@
                     <div>
                         <label for="is_active">Status akun</label>
                         <select id="is_active" name="is_active" required>
-                            <option value="1" @selected((string) old('is_active', '1') === '1')>Aktif</option>
-                            <option value="0" @selected((string) old('is_active') === '0')>Nonaktif</option>
+                            @php($active = old('is_active', '1'))
+                            <option value="1" @selected($active === '1')>Aktif</option>
+                            <option value="0" @selected($active === '0')>Nonaktif</option>
                         </select>
                         <x-field-error name="is_active" />
                     </div>

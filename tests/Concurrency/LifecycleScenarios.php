@@ -43,15 +43,20 @@ final class LifecycleScenarios
         try {
             $results = $this->pair->run($id, 'users', $change + ['actor' => $a->id, 'target' => $b->id], $change + ['actor' => $b->id, 'target' => $a->id], 'wait-retry');
             self::outcomes($results, 'committed', 'forbidden');
-            Assert::assertTrue($a->fresh()->is_active);
-            Assert::assertSame(Role::Owner, $a->fresh()->assignedRole());
+            $a->refresh();
+            $b->refresh();
+            Assert::assertTrue($a->is_active);
+            Assert::assertSame(Role::Owner, $a->assignedRole());
+            Assert::assertSame(0, $a->session_version);
             Assert::assertSame(1, User::whereKey([$a->id, $b->id])->where('role', Role::Owner->value)->where('is_active', true)->count());
             if (isset($fields['role'])) {
-                Assert::assertTrue($b->fresh()->is_active);
-                Assert::assertSame(Role::Inventory, $b->fresh()->assignedRole());
+                Assert::assertTrue($b->is_active);
+                Assert::assertSame(Role::Inventory, $b->assignedRole());
+                Assert::assertSame(0, $b->session_version);
             } else {
-                Assert::assertFalse($b->fresh()->is_active);
-                Assert::assertSame(Role::Owner, $b->fresh()->assignedRole());
+                Assert::assertFalse($b->is_active);
+                Assert::assertSame(Role::Owner, $b->assignedRole());
+                Assert::assertSame(1, $b->session_version);
             }
         } finally {
             // Retire only the synthetic actors created for this case so later Owner races have fresh participants.

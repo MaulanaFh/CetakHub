@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Policies\ReportPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -28,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
 
         Password::defaults(fn () => Password::min(8)->rules([
             function (string $attribute, mixed $value, \Closure $fail): void {
-                if (is_string($value) && (strlen($value) > 72 || str_contains($value, "\0"))) {
+                if (is_string($value) && ! User::hasSupportedPasswordFormat($value)) {
                     $fail('Kata sandi maksimal 72 byte dan tidak boleh mengandung karakter NUL.');
                 }
             },

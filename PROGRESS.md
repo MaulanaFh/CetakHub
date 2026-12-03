@@ -23,12 +23,13 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | Item | Status | Bukti/catatan |
 |---|---|---|
 | PHP, Laravel, Composer | VERIFIED | PHP CLI 8.2.12 dari XAMPP, Laravel 12.74.0, Composer 2.10.3. PHP aktual di bawah target 8.4 tetapi memenuhi `^8.2`; `composer check-platform-reqs` lulus pada `vendor` terpasang. PHPUnit 11.5.58 dan Pint 1.30.4 tercatat di lockfile. |
-| Node.js/npm dan dependensi frontend | VERIFIED | Node.js 26.13.0, npm 11.20.0, Vite 6.4.6, Tailwind CSS dan `@tailwindcss/vite` 4.3.5, `laravel-vite-plugin` 1.3.0, Axios 1.21.1, dan concurrently 9.2.5. `package-lock.json` versi 3 mengunci `@rollup/wasm-node` 4.69.2 sebagai Rollup untuk Vite. `npm.cmd ci` dengan `--engine-strict` lulus. |
+| Node.js/npm dan dependensi frontend | VERIFIED | Node.js 26.13.0, npm 11.20.0, Vite 6.4.6, Tailwind CSS dan `@tailwindcss/vite` 4.3.5, `laravel-vite-plugin` 1.3.0, dan concurrently 9.2.5. Kandidat Tahap 12 menghapus Axios. Lima dependensi langsung tersisa dan semuanya dev. `package-lock.json` versi 3 tetap mengunci `@rollup/wasm-node` 4.69.2. |
 | Baseline Git Tahap 5 | VERIFIED | Sebelum perubahan FR-06, working tree dan staging bersih. `HEAD`, `main`, dan referensi lokal `origin/main` menunjuk checkpoint `61125e5`. Pengguna mengonfirmasi checkpoint FR-01 sampai FR-05 sudah dipush. |
 | Baseline Git Tahap 6 | VERIFIED | Working tree dan staging bersih sebelum FR-07. `HEAD` dan referensi lokal `origin/main` menunjuk `f189199` untuk FR-06. |
 | Baseline Git Tahap 8 | VERIFIED | Working tree dan staging bersih sebelum FR-09. `HEAD` dan referensi lokal `origin/main` menunjuk checkpoint FR-08 `0d8dbef`. Pengguna mengonfirmasi checkpoint sudah dipush ke `main`. |
 | Baseline Git Tahap 9 | VERIFIED | Working tree dan staging bersih sebelum FR-10. `HEAD` dan referensi lokal `origin/main` menunjuk checkpoint FR-09 `982f68e`. |
 | Baseline Git Tahap 10 | VERIFIED | Working tree dan staging bersih. `main` dan referensi lokal `origin/main` menunjuk `b36397a`. Pengguna mengonfirmasi commit dan push FR-10 ke `main`. |
+| Baseline Git Tahap 12 | VERIFIED | Working tree dan staging bersih saat mulai. `HEAD`, `origin/main` lokal, dan `main` di GitHub menunjuk `def162e`, checkpoint Tahap 11. |
 | Koneksi pengembangan saat finalisasi Tahap 10 | VERIFIED | MariaDB 10.4.32 kembali dapat diakses. `migrate:status` di dalam transaksi baca-saja mengonfirmasi 13 migration `Ran` hingga batch 9. Delapan tabel bisnis terverifikasi memakai InnoDB. |
 | Migration bawaan users, cache dan jobs | VERIFIED | Ketiganya `Ran` di batch 1, mencakup tabel infrastruktur seperti `sessions`, `password_reset_tokens`, `cache`, dan `jobs`. Metadata mengonfirmasi indeks unik pada `users.email`. |
 | Migration role users | VERIFIED | `2026_12_01_133030_add_role_to_users_table` berstatus `Ran` di batch 2. Kolom `role` berindeks dan migration lama memberi default `admin`. Aplikasi memvalidasi role memakai `App\Enums\Role`. |
@@ -39,7 +40,9 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | `materials` | VERIFIED | Migration lulus di SQLite. Pemeriksaan baca-saja terbaru mengonfirmasi migration sudah `Ran` di batch 6 pada MariaDB lokal. |
 | `order_materials`, `stock_movements`, `production_histories` | VERIFIED | Pemeriksaan baca-saja `migrate:status` pada 3 Desember menunjukkan `Ran` pada batch 7, 8, dan 9 secara berurutan. Metadata MariaDB mengonfirmasi ketiganya memakai InnoDB. Migration juga lulus di SQLite in-memory. |
 | Prosedur akun awal Owner | VERIFIED | Berdasarkan konfirmasi pengguna, command `php artisan cetakhub:create-owner` berhasil membuat akun Owner awal dan login manual melalui browser berhasil. Skenario command juga lulus di SQLite. Panduan ada di README. |
-| Data demo MVP | NOT_STARTED | Seeder bawaan hanya memakai factory untuk satu akun contoh. Seeder tidak dijalankan pada database pengembangan. |
+| Seeder bawaan dan akun awal | VERIFIED | `DatabaseSeeder` tidak lagi membuat akun. Tes SQLite memastikan nol akun setelah seeder dijalankan. Owner awal disediakan melalui `php artisan cetakhub:create-owner` interaktif. |
+| Data demo MVP | NOT_STARTED | Dataset demo terpisah belum disiapkan. Fixture sintetis hanya digunakan pada lingkungan uji terisolasi. |
+| Migration versi sesi akun | VERIFIED | Migration maju menambah `users.session_version` dan lulus pada SQLite serta MariaDB `cetakhub_testing`. Pemeriksaan terakhir pada database pengembangan `cetakhub` menunjukkan migration `Ran` di batch 10 dan kolom `BIGINT UNSIGNED NOT NULL DEFAULT 0` tersedia. Total 14 migration tercatat. |
 | Isolasi database testing | VERIFIED | `phpunit.xml` memaksa SQLite `:memory:`, DB_URL kosong, cache/sesi array. Bootstrap memblokir konfigurasi cache dan target selain SQLite in-memory, lalu hanya mendaftarkan koneksi SQLite. Tes subprocess mengonfirmasi penolakan MySQL `cetakhub` dan pengalihan lewat DB_URL. |
 
 ## 3. Status modul fungsional
@@ -71,7 +74,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | Area | Status | Bukti/catatan |
 |---|---|---|
 | Layout Blade dan navigasi | IN_PROGRESS | Login, dashboard, pengguna dan seluruh halaman pelanggan yang tersedia berbagi layout Vite. Topbar menampilkan nama, role dan logout. Sidebar memakai policy dan menunjuk ke modul yang tersedia. Navigasi akan bertambah saat modul berikutnya tersedia. |
-| Integrasi aset Vite pada layout | VERIFIED | Dashboard dan form tambah pelanggan mengembalikan HTTP 200 serta memuat CSS dan JS dari manifest hasil build aktual. Pengujian fallback tanpa aset dan penanda dev server sintetis juga sudah lulus. |
+| Integrasi aset Vite pada layout | VERIFIED | Audit checkpoint Tahap 12 membangun manifest CSS dan meluluskan regresi layout. Build awal sebelum pembersihan scaffold mencakup CSS dan JS. |
 | UI responsif, validasi dan flash message | IN_PROGRESS | Simulasi lintas role di browser lulus menurut konfirmasi pengguna. Rincian pengujian breakpoint dan pesan per halaman belum dicatat. |
 | Tes otomatis Tahap 1 | VERIFIED | `php artisan test --do-not-cache-result` lulus 29 tes dan 275 assertion di SQLite in-memory. Pint pada file PHP terkait dan `git diff --check` lulus. |
 | Integrasi otomatis lintas role Tahap 10 | VERIFIED | Finalisasi mengulang suite SQLite in-memory dan lulus 139 tes serta 2.960 assertion. Matriks PRD §9, hasil, dan batas verifikasi tercatat di [docs/INTEGRATION_TESTING.md](docs/INTEGRATION_TESTING.md). |
@@ -81,7 +84,10 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | Konkurensi InnoDB Tahap 11 | VERIFIED | 51 skenario lulus, termasuk 2 perebutan stok dan 49 skenario lanjutan. Lock wait, deadlock, batas retry dan rollback file terverifikasi pada MariaDB 10.4.32 `REPEATABLE-READ`. Audit 14 invariant pada skema pengujian menemukan nol penyimpangan. MySQL belum diuji. |
 | Smoke testing pengembangan Tahap 11 | VERIFIED | Pengguna mengonfirmasi sembilan dari sembilan skenario berhasil. |
 | Konsistensi data pengembangan setelah Tahap 11 | VERIFIED | Snapshot baca-saja `cetakhub` mengonfirmasi 13 migration `Ran` hingga batch 9, delapan tabel bisnis InnoDB, satu Owner aktif, dan nol penyimpangan pada 17 pemeriksaan agregat. |
-| Build frontend | VERIFIED | `npm.cmd run build` diulang pada finalisasi Tahap 11 dan lulus dengan Vite 6.4.6 dan 61 modul. Override Rollup WebAssembly 4.69.2 terkonfirmasi. |
+| Review keamanan dan kualitas kode Tahap 12 | VERIFIED | Audit repositori, regresi otomatis, route, dependency dan pengukuran volume sintetis tercatat di [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md). Sepuluh dari 12 temuan ditutup, termasuk SEC-08 setelah konfirmasi pengguna bahwa kontak historis merupakan data dummy. |
+| Pengujian browser Tahap 12 | UNKNOWN | Belum ada konfirmasi pengguna untuk uji browser setelah perbaikan sesi Tahap 12. Konfirmasi 31/31 skenario Tahap 10 dan 9/9 smoke test Tahap 11 tetap dicatat pada tahap masing-masing. |
+| Audit kandidat checkpoint Git Tahap 12 | VERIFIED | Seluruh 33 path cocok dengan daftar audit, mencakup 27 perubahan, tiga penghapusan, dan tiga file baru. Kandidat layak untuk commit lokal dan push biasa ke `origin/main` setelah konfirmasi data dummy menutup SEC-08. Staging kosong. |
+| Build frontend | VERIFIED | `npm.cmd run build` diulang pada audit checkpoint Tahap 12 dan lulus dengan Vite 6.4.6 dan manifest CSS. Override Rollup WebAssembly 4.69.2 terkonfirmasi. |
 | Tes otomatis Tahap 9 | VERIFIED | Pengujian ulang `php artisan test --compact --do-not-cache-result` pada finalisasi FR-10 lulus 128 tes dan 1.996 assertion pada SQLite in-memory, termasuk 11 feature test FR-10 dan regresi FR-01 sampai FR-09. |
 | Tes otomatis Tahap 8 | VERIFIED | `php artisan test --compact --do-not-cache-result` lulus 117 tes dan 1.818 assertion pada SQLite in-memory. Cakupan termasuk delapan feature test dashboard dan regresi FR-01 sampai FR-08. |
 | Tes otomatis Tahap 7 | VERIFIED | Pengujian ulang `php artisan test --compact --do-not-cache-result` pada finalisasi FR-08 lulus 109 tes dan 1.669 assertion di SQLite in-memory, termasuk tujuh feature test FR-08 dan regresi FR-01 sampai FR-07. |
@@ -95,10 +101,13 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 
 ## 5. Tugas saat ini dan langkah berikutnya
 
-**Target berikutnya adalah Tahap 12 Review Keamanan dan Kualitas Kode.** Tahap 11 telah diverifikasi untuk seluruh skenario yang diminta pada MariaDB InnoDB. Pertahankan suite SQLite sebagai regresi default dan jalankan ulang suite InnoDB ketika transaksi, locking, atau skema terkait berubah. [Panduan pengujian konkurensi](docs/CONCURRENCY_TESTING.md)
+**Target berikutnya adalah Tahap 13 Penyempurnaan UI/UX.** Tahap 13 belum dimulai. Keputusan kesiapan commit lokal, rekomendasi push, dan batas verifikasi dicatat dalam [laporan review keamanan](docs/SECURITY_REVIEW.md#keputusan-akhir-checkpoint-tahap-12).
 
 ## 6. Kendala, asumsi, dan verifikasi tertunda
 
+- `ced808c` masih menjadi leluhur `main` di GitHub pada pemeriksaan checkpoint. Pencocokan di 10 snapshot Git lokal hanya menemukan empat pasangan kontak pada array literal di `ced808c:app/Http/Controllers/CustomerController.php` baris 17–36. Pengguna mengonfirmasi pasangan tersebut merupakan data dummy. Delapan nilai tetap absen dari snapshot aktif dan kandidat checkpoint. SEC-08 ditutup.
+- `2026_12_03_000000_add_session_version_to_users_table` sudah `Ran` di batch 10 pada database pengembangan. Uji browser setelah perubahan sesi tetap menunggu konfirmasi pengguna. Sesi yang sudah ada perlu login kembali setelah rollout.
+- PHP 8.2.12 aktual lulus pemeriksaan platform paket, sedangkan PRD menargetkan PHP 8.4. Verifikasi MySQL, cookie HTTPS, document root dan batas unggahan SAPI pada server target, serta smoke test browser setelah patch Tahap 12 masih tertunda. MariaDB pengembangan memakai konfigurasi lokal dengan debug aktif dan akun DB administratif melalui loopback.
 - Verifikasi Tahap 11 selesai pada MariaDB 10.4.32 dengan `REPEATABLE-READ`. Dua kasus perebutan stok dan 49 kasus lanjutan FR-02–FR-08 lulus. Matriks hasil, ID koneksi worker, dan mekanisme sinkronisasi tercatat di [docs/CONCURRENCY_TESTING.md](docs/CONCURRENCY_TESTING.md). MySQL belum diuji.
 - FR-02 memastikan satu Owner tetap aktif dan otorisasi pelaku dibaca ulang setelah lock, termasuk ketika penurunan role memicu retry deadlock. FR-03 dan FR-04 memverifikasi dua urutan arsip pelanggan vs pembuatan/pemindahan pesanan dan kode ORD unik pada pembuatan serentak.
 - FR-05 memverifikasi versi dan keputusan tunggal, pembatalan serta edit spesifikasi dalam kedua urutan, dan file lama setelah rollback atau `1205` sesudah penulisan file baru. FR-06 dan FR-07 memverifikasi pengarsipan/perubahan satuan, saldo dan jurnal eksak, snapshot usang, replay, koreksi tunggal, pembatalan, kebutuhan yang beku, dan batch pengeluaran multi-bahan.
@@ -363,6 +372,46 @@ Pengujian manual FR-10 dengan data sintetis
 - Runner menolak semua SAPI selain `cli` sebelum bootstrap. Audit 62 route tidak menemukan endpoint runner. Probe HTTP loopback terhadap file runner mengembalikan 404 dengan body kosong. Prosedur menjalankan ulang dan shutdown MariaDB `33317` didokumentasikan. PID, listener loopback, path executable dan akses event shutdown diperiksa tanpa menghentikan instance. Error `1030` pada pemberian hak di server pengembangan masih belum diselesaikan. Setup parsial dipertahankan.
 - Suite SQLite default lulus 160 tes dan 3.012 assertion. Isolasi lulus 21 tes dengan 52 assertion. Pint, `git diff --check`, dan `npm.cmd run build` lulus. Build menggunakan Vite 6.4.6, 61 modul, dan Rollup WebAssembly 4.69.2.
 - Audit 20 kandidat dari `01c5cea` mencakup dua file tracked yang berubah dan 18 file baru. Konfigurasi lokal, data dan runtime MariaDB, dump, log, desain dan file sementara dikecualikan. Contoh konfigurasi `33317` tanpa sandi disertakan. Staging kosong. Tahap 11 siap untuk checkpoint Git. Target berikutnya tetap Tahap 12 Review Keamanan dan Kualitas Kode.
+
+### 2026-12-03 — Tahap 12 review keamanan dan kualitas kode
+
+- Mengonfirmasi checkpoint Git `def162e` dan baseline 160 tes serta 3.012 assertion. Mengelompokkan 12 temuan menurut severity di [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md). Satu High, satu Medium, dan lima Low diperbaiki.
+- Mengikat sesi ke hash kredensial, menyeragamkan batas byte bcrypt, menangani old input non-skalar pada tiga form, menghapus provisioning Admin dari seeder bawaan, membatasi nama internal unduhan, menonaktifkan route Storage yang tidak terpakai, dan menghilangkan kueri berulang pada riwayat desain. Tambahan regresi mencakup CSRF asli, escaping, dan halaman dengan 50 versi desain.
+- Memeriksa 63 route termasuk 59 internal dan 54 dengan policy/gate, serta CSRF pada 32 route dengan method tulis. `migrate:status` dan metadata baca-saja menunjukkan 13 migration `Ran` hingga batch 9 dan delapan tabel bisnis InnoDB. Tidak ada perubahan skema, environment utama, atau data pengembangan.
+- Suite final `php artisan test --compact --do-not-cache-result` lulus 173 tes dan 3.100 assertion pada SQLite in-memory. Pint dalam mode pemeriksaan dan `git diff --check` lulus. Staging kosong.
+- Mengulang pemeriksaan dan suite InnoDB pada MariaDB terisolasi. Dua perebutan stok dan 49 skenario lanjutan lulus. Pemeriksaan akhir mengulang kedua skenario Owner dengan hasil lulus. Audit 14 invariant kembali menemukan nol penyimpangan. MySQL belum diuji dan error 1030 server pengembangan tetap tercatat.
+- `composer check-platform-reqs` lulus. Audit Composer dan npm, termasuk scope production, melaporkan nol advisory melalui registry setelah akses jaringan diizinkan. Build Vite 6.4.6 lulus dengan 61 modul. Override Rollup WebAssembly 4.69.2 tetap aktif.
+- Probe SQLite dengan 1.000 pesanan sintetis, 300 riwayat produksi dan 325 pergerakan stok mencatat 13 kueri dashboard dan 4/9/6 kueri laporan pesanan/stok/produksi. Laporan tetap paginated dan dua kueri yang diperiksa melalui EXPLAIN memakai indeks yang sudah ada.
+- Pemeriksaan dan perbaikan otomatis Tahap 12 berstatus `VERIFIED`. Target berikutnya Tahap 13 Penyempurnaan UI/UX.
+
+### 2026-12-03 — Finalisasi keamanan Tahap 12 sebelum checkpoint Git
+
+- Merekam dua kegagalan regresi sebelum patch. Cookie staf lama masih mendapat HTTP 200 ketika akun dinonaktifkan lalu diaktifkan kembali melalui kedua route pengelolaan akun, dengan hash kata sandi tetap sama.
+- Menambahkan `users.session_version`, menaikkannya saat akun beralih dari aktif ke nonaktif di transaksi akun, dan mencocokkannya pada semua route internal. Sesi yang sudah dicabut dan sesi sebelum rollout diminta login kembali. Regresi rollback memverifikasi status, versi, dan sesi lama tetap berlaku bila transaksi penonaktifan gagal.
+- MariaDB InnoDB terisolasi hanya menerapkan satu migration maju. Kedua skenario Owner terakhir lulus dan audit 14 invariant kembali menemukan nol penyimpangan. Pemeriksaan baca-saja pengembangan mengonfirmasi migration baru masih `Pending`, dengan 13 migration sebelumnya `Ran` hingga batch 9.
+- Suite final SQLite in-memory lulus 178 tes dan 3.196 assertion. Tiga variasi aktivasi ulang lulus dengan 85 assertion, termasuk penyimpanan sesi pada tabel SQLite. Pint dan `git diff --check` lulus.
+- Menghapus Axios, bootstrap JavaScript dan template welcome bawaan yang tidak dipakai. Audit lockfile menunjukkan 27 paket dihapus, tanpa paket baru, perubahan versi, atau perubahan integritas paket tersisa. Build Vite 6.4.6 lulus dengan manifest CSS. Override Rollup WebAssembly tetap 4.69.2.
+- Setelah finalisasi, sembilan dari 12 temuan ditangani. SEC-08 (asal kontak historis), SEC-09 (kesiapan deployment), dan SEC-11 (performa pada skala besar) tetap terbuka. Staging kosong. Target berikutnya checkpoint Git Tahap 12.
+
+### 2026-12-03 — Audit checkpoint Git Tahap 12
+
+- Mengaudit 33 path kandidat dari `def162e`, meliputi 27 perubahan, tiga penghapusan, dan tiga file baru. Pemeriksaan isi dan aturan ignore tidak menemukan kredensial operasional, environment lokal, data atau runtime MariaDB, desain privat, atau data pelanggan nyata di kandidat. Literal kredensial pada pengujian hanya masuk fixture sintetis pada database terisolasi. Kandidat layak untuk checkpoint lokal.
+- Regression test ulang lulus 178 tes dan 3.196 assertion pada SQLite in-memory. `--innodb check` dan `--innodb audit` baca-saja mengonfirmasi isolasi MariaDB dan nol penyimpangan pada 14 invariant. Kedua skenario Owner tetap merujuk hasil finalisasi sebelumnya. Pint, `git diff --check`, dan build Vite lulus.
+- Audit Composer lockfile dan npm untuk cakupan penuh dan tanpa dependensi dev melaporkan nol advisory. Composer juga melaporkan nol paket abandoned dan pemeriksaan platform pada PHP CLI 8.2.12 lulus. Pengecekan lockfile npm mengonfirmasi penghapusan 27 paket tanpa perubahan versi atau integritas paket yang tersisa.
+- Bukti manual yang tercatat dari pengguna tetap 31/31 skenario browser Tahap 10 dan 9/9 smoke test Tahap 11. Uji browser finalisasi sesi Tahap 12 menunggu konfirmasi. Migration versi sesi tetap `Pending` pada pengembangan. Verifikasi HTTPS, server target, MySQL dan PHP 8.4 serta kendala MariaDB 1030 dicatat di bagian 6.
+- Pemeriksaan baca-saja GitHub mengonfirmasi `main` menunjuk `def162e`. Kontak `ced808c` tetap dapat dijangkau melalui riwayat dan membutuhkan keputusan pemilik repositori sebelum distribusi lanjutan. Staging kosong. Target berikutnya Tahap 13 Penyempurnaan UI/UX.
+
+### 2026-12-03 — Keputusan akhir checkpoint Tahap 12
+
+- `php artisan migrate:status` dan pemeriksaan metadata baca-saja pada MariaDB pengembangan `cetakhub` mengonfirmasi seluruh 14 migration `Ran`. Migration versi sesi yang pada audit sebelumnya `Pending` kini tercatat di batch 10. Kolom `users.session_version` tersedia sebagai `BIGINT UNSIGNED NOT NULL DEFAULT 0`.
+- Konfirmasi manual pengguna yang tercatat tetap 31/31 skenario browser Tahap 10 dan 9/9 smoke test Tahap 11. Belum ada konfirmasi uji browser Tahap 12 atau konfirmasi baru tentang asal dan izin penggunaan empat pasangan kontak `ced808c`. Nilai kontak lama tidak ditemukan di kandidat.
+- Seluruh 33 path cocok dengan daftar audit. Pemeriksaan isi dan aturan ignore tidak menemukan file sensitif, kredensial operasional, atau perubahan di luar daftar. Kandidat layak untuk commit lokal. Push disarankan ditunda sampai pemilik repositori menentukan penanganan SEC-08. `HEAD` dan `main` di GitHub masih menunjuk `def162e`. Staging tetap kosong.
+- Regresi SQLite in-memory pada pemeriksaan akhir kembali lulus 178 tes dan 3.196 assertion. `git diff --check` lulus.
+- Verifikasi HTTPS dan server target, MySQL, PHP 8.4, serta performa pada skala besar tetap terbuka. Kendala pemberian hak pada MariaDB XAMPP 1030 masih terpisah. Tahap 13 tetap menjadi target berikutnya dan belum dimulai.
+
+### 2026-12-03 — Konfirmasi data dummy dan kesiapan push Tahap 12
+
+- Pengguna mengonfirmasi empat pasangan kontak di `ced808c` adalah data dummy. SEC-08 ditutup berdasarkan konfirmasi tersebut. Kandidat 33 path siap untuk commit lokal dan push biasa ke `origin/main`. SEC-09 dan SEC-11 tetap terbuka. Staging masih kosong dan Tahap 13 belum dimulai.
 
 ## 8. Format pencatatan pekerjaan selanjutnya
 

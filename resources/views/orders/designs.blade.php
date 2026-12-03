@@ -25,9 +25,7 @@
                             @endif
                         @endif
                     </dl>
-                    @can('download', $revision)
-                        <a href="{{ route('orders.designs.download', [$order, $revision]) }}">Unduh versi {{ $revision->version }}</a>
-                    @endcan
+                    <a href="{{ route('orders.designs.download', [$order, $revision]) }}">Unduh versi {{ $revision->version }}</a>
                 </li>
             @endforeach
         </ol>

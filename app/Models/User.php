@@ -15,8 +15,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const SESSION_VERSION_KEY = 'account_session_version';
+
     protected $attributes = [
         'is_active' => true,
+        'session_version' => 0,
     ];
 
     /**
@@ -38,6 +41,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'session_version',
     ];
 
     /**
@@ -51,6 +55,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'session_version' => 'integer',
         ];
     }
 
@@ -64,7 +69,12 @@ class User extends Authenticatable
         return $this->is_active && $this->assignedRole() !== null;
     }
 
-    public function setPlainPassword(string $password): void
+    public static function hasSupportedPasswordFormat(#[\SensitiveParameter] string $password): bool
+    {
+        return strlen($password) <= 72 && ! str_contains($password, "\0");
+    }
+
+    public function setPlainPassword(#[\SensitiveParameter] string $password): void
     {
         $this->password = Hash::make($password);
     }

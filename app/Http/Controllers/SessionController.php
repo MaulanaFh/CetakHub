@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class SessionController extends Controller
 
         RateLimiter::hit($key, 60);
 
-        $authenticated = Auth::guard('web')->attempt([
+        $authenticated = User::hasSupportedPasswordFormat($validated['password']) && Auth::guard('web')->attempt([
             'password' => $validated['password'],
             'is_active' => true,
             fn (Builder $query) => $query->whereRaw('LOWER(email) = ?', [$email])->whereIn('role', Role::cases()),
@@ -51,6 +52,7 @@ class SessionController extends Controller
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
+        $request->session()->put(User::SESSION_VERSION_KEY, $request->user()->session_version);
 
         return to_route('dashboard');
     }

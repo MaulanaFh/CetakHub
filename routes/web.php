@@ -32,7 +32,7 @@ Route::middleware('guest:web')->group(function () {
     Route::post('/login', [SessionController::class, 'store'])->name('login.store');
 });
 
-Route::middleware(['auth:web', EnsureActiveUser::class])->group(function () {
+Route::middleware(['auth:web', EnsureActiveUser::class, 'auth.session'])->group(function () {
     Route::get('/', fn () => to_route('dashboard'))->name('home');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

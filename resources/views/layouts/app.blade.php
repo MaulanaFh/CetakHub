@@ -8,7 +8,7 @@
     <title>@yield('title') - CetakHub</title>
 
     @if (Vite::isRunningHot() || is_file(public_path('build/manifest.json')))
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @vite('resources/css/app.css')
     @endif
 
     <style>

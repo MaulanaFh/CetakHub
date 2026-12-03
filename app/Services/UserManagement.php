@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class UserManagement
 {
@@ -71,13 +72,18 @@ class UserManagement
 
             $user->fill(Arr::only($attributes, ['name', 'email']));
             $user->role = $role;
+            if ($user->is_active && ! $active) {
+                $user->session_version++;
+            }
             $user->is_active = $active;
 
             if (isset($attributes['password'])) {
                 $user->setPlainPassword($attributes['password']);
             }
 
-            $user->save();
+            if (! $user->save()) {
+                throw new RuntimeException('Perubahan akun gagal disimpan.');
+            }
 
             return $user;
         });
