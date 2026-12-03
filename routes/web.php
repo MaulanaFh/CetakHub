@@ -5,14 +5,18 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesignRevisionController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderMaterialController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Models\Customer;
 use App\Models\DesignRevision;
 use App\Models\Material;
 use App\Models\Order;
+use App\Models\OrderMaterial;
+use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -101,4 +105,23 @@ Route::middleware(['auth:web', EnsureActiveUser::class])->group(function () {
             Route::get('/{designRevision}/download', 'download')->withTrashed()
                 ->middleware('can:download,designRevision')->name('download');
         });
+
+    Route::prefix('orders/{order}/materials')->name('orders.materials.')
+        ->controller(OrderMaterialController::class)->scopeBindings()
+        ->middleware('can:manage,'.OrderMaterial::class.',order')->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::post('/confirm', 'confirm')->name('confirm');
+            Route::patch('/{orderMaterial}', 'update')->name('update');
+            Route::delete('/{orderMaterial}', 'destroy')->name('destroy');
+        });
+
+    Route::prefix('stock-movements')->name('stock-movements.')->controller(StockMovementController::class)->group(function () {
+        Route::get('/', 'index')->middleware('can:viewAny,'.StockMovement::class)->name('index');
+        Route::middleware('can:manage,'.StockMovement::class)->group(function () {
+            Route::get('/create/{type}', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{stockMovement}/correction', 'correction')->name('correction');
+            Route::post('/{stockMovement}/reverse', 'reverse')->name('reverse');
+        });
+    });
 });

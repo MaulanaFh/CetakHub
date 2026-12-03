@@ -7,6 +7,7 @@ use Database\Factories\MaterialFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Material extends Model
@@ -58,5 +59,20 @@ class Material extends Model
     public static function hasFraction(string $quantity): bool
     {
         return trim(explode('.', $quantity, 2)[1] ?? '', '0') !== '';
+    }
+
+    public function orderMaterials(): HasMany
+    {
+        return $this->hasMany(OrderMaterial::class);
+    }
+
+    public function activeOrderMaterials(): HasMany
+    {
+        return $this->orderMaterials()->whereHas('order', fn (Builder $orders) => $orders->active());
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
     }
 }

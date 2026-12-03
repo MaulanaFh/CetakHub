@@ -87,6 +87,21 @@ class Order extends Model
         return $this->hasMany(DesignRevision::class)->chaperone('order');
     }
 
+    public function orderMaterials(): HasMany
+    {
+        return $this->hasMany(OrderMaterial::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
+    public function productionHistories(): HasMany
+    {
+        return $this->hasMany(ProductionHistory::class);
+    }
+
     public function latestDesignRevision(): HasOne
     {
         return $this->hasOne(DesignRevision::class)->latestOfMany('version');

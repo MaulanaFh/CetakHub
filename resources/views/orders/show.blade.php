@@ -80,4 +80,7 @@
         @endif
     </section>
     @include('orders.designs')
+    @if ($requirements !== null)
+        @include('orders.materials')
+    @endif
 @endsection

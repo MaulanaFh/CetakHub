@@ -88,4 +88,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(DesignRevision::class, 'reviewed_by');
     }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
+    public function productionHistories(): HasMany
+    {
+        return $this->hasMany(ProductionHistory::class);
+    }
 }

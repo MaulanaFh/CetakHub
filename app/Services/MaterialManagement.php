@@ -24,6 +24,11 @@ class MaterialManagement
             DB::transaction(function () use ($material, $attributes): void {
                 $locked = Material::query()->lockForUpdate()->findOrFail($material->getKey());
 
+                if ($locked->unit !== $attributes['unit']
+                    && ($locked->orderMaterials()->exists() || $locked->stockMovements()->exists())) {
+                    throw ValidationException::withMessages(['unit' => 'Satuan bahan tidak dapat diubah setelah memiliki kebutuhan pesanan atau riwayat stok.']);
+                }
+
                 if (Material::usesWholeUnits($attributes['unit']) && Material::hasFraction($locked->current_stock)) {
                     throw ValidationException::withMessages(['unit' => 'Saldo stok pecahan tidak dapat memakai satuan lembar atau buah.']);
                 }
@@ -46,6 +51,10 @@ class MaterialManagement
 
             if ($locked->current_stock !== Material::ZERO_STOCK) {
                 throw ValidationException::withMessages(['material' => 'Bahan hanya dapat diarsipkan saat saldo stok nol.']);
+            }
+
+            if ($locked->activeOrderMaterials()->exists()) {
+                throw ValidationException::withMessages(['material' => 'Bahan masih dibutuhkan oleh pesanan aktif.']);
             }
 
             $locked->delete();

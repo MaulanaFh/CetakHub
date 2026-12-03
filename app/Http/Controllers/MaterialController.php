@@ -6,6 +6,7 @@ use App\Enums\StockCondition;
 use App\Http\Requests\MaterialIndexRequest;
 use App\Http\Requests\MaterialRequest;
 use App\Models\Material;
+use App\Models\StockMovement;
 use App\Services\MaterialManagement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -51,10 +52,18 @@ class MaterialController extends Controller
 
     public function show(Material $material): View
     {
-        $material = Material::withTrashed()->withStockCondition()->findOrFail($material->getKey());
+        $material = Material::withTrashed()->withStockCondition()->withExists('activeOrderMaterials')->findOrFail($material->getKey());
         Gate::authorize('view', $material);
 
-        return view('materials.show', compact('material'));
+        $movements = null;
+        if (Gate::allows('viewAny', StockMovement::class)) {
+            $movements = $material->stockMovements()->visibleTo(request()->user())
+                ->with(['order:id,order_code,deleted_at', 'user:id,name'])->withExists('reversal')
+                ->latest('created_at')->latest('id')->limit(5)->get()
+                ->each(fn (StockMovement $movement) => $movement->setRelation('material', $material));
+        }
+
+        return view('materials.show', compact('material', 'movements'));
     }
 
     public function edit(Material $material): View

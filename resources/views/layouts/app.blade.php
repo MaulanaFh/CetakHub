@@ -111,6 +111,9 @@
                 @can('viewAny', \App\Models\Material::class)
                     <a href="{{ route('materials.index') }}" @if (request()->routeIs('materials.*')) aria-current="page" @endif>Persediaan</a>
                 @endcan
+                @can('viewAny', \App\Models\StockMovement::class)
+                    <a href="{{ route('stock-movements.index') }}" @if (request()->routeIs('stock-movements.*')) aria-current="page" @endif>Pergerakan Stok</a>
+                @endcan
                 @can('viewAny', \App\Models\User::class)
                     <a href="{{ route('users.index') }}" @if (request()->routeIs('users.*')) aria-current="page" @endif>Pengguna</a>
                 @endcan

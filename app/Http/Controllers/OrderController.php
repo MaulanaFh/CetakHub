@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DesignApprovalStatus;
 use App\Enums\OrderStatus;
 use App\Enums\Role;
 use App\Http\Requests\CancelOrderRequest;
@@ -9,9 +10,13 @@ use App\Http\Requests\OrderIndexRequest;
 use App\Http\Requests\OrderRequest;
 use App\Models\Customer;
 use App\Models\DesignRevision;
+use App\Models\Material;
 use App\Models\Order;
+use App\Models\OrderMaterial;
 use App\Services\CustomerOrderLifecycle;
 use App\Services\OrderManagement;
+use App\Services\OrderMaterialManagement;
+use App\Support\StockQuantity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,7 +81,32 @@ class OrderController extends Controller
             $inventoryStatus = $order->latestDesignRevision()->first(['design_revisions.id', 'approval_status'])?->approval_status;
         }
 
-        return view('orders.show', compact('order', 'canViewHistory', 'revisions', 'inventoryStatus'));
+        $requirements = null;
+        $choices = collect();
+        $snapshot = null;
+        $shortages = [];
+
+        if (Gate::allows('view', [OrderMaterial::class, $order])) {
+            $requirements = $order->orderMaterials()->with('material')->orderBy('material_id')->get();
+            if (Gate::allows('manage', [OrderMaterial::class, $order])
+                && ! $order->trashed() && $order->status === OrderStatus::WaitingMaterial
+                && $inventoryStatus === DesignApprovalStatus::Approved) {
+                $approved = $order->approvedDesign()->first();
+                if ($approved !== null) {
+                    $choices = Material::query()->whereKeyNot($requirements->pluck('material_id')->all())->orderBy('name')->get();
+                    $snapshot = OrderMaterialManagement::snapshot($requirements, $approved->getKey());
+                }
+            }
+
+            foreach ($requirements as $row) {
+                $available = $row->material->trashed() ? 0 : StockQuantity::units($row->material->current_stock);
+                $shortages[$row->id] = max(0, StockQuantity::units($row->quantity) - $available);
+            }
+        }
+
+        return view('orders.show', compact(
+            'order', 'canViewHistory', 'revisions', 'inventoryStatus', 'requirements', 'choices', 'snapshot', 'shortages',
+        ));
     }
 
     public function edit(Order $order): View
