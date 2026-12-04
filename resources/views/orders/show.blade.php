@@ -7,9 +7,11 @@
         $role = auth()->user()->assignedRole();
         $canReadOperation = in_array($role, [\App\Enums\Role::Owner, \App\Enums\Role::Admin], true);
     @endphp
+    <x-breadcrumb :href="route('orders.index')" label="Pesanan" current="Detail pesanan" />
     <section class="account-card" aria-labelledby="order-title">
         <h1 id="order-title">{{ $order->title }}</h1>
         @include('orders.status')
+        @include('orders.workflow')
         <dl class="account-details">
             <dt>Kode</dt><dd>{{ $order->order_code }}</dd>
             <dt>Pelanggan</dt>
@@ -25,7 +27,7 @@
             @if ($productionStage !== null)
                 <dt>Tahap produksi</dt>
                 <dd>
-                    {{ $productionStage->label() }}
+                    <x-badge :status="$productionStage" />
                     @can('view', [\App\Models\ProductionHistory::class, $order])
                         <a href="{{ route('production.show', $order) }}">Lihat riwayat produksi</a>
                     @endcan
@@ -57,10 +59,10 @@
                         <button class="button button-secondary" type="submit">Pulihkan</button>
                     </form>
                 @elseif ($order->status->isTerminal())
-                    <form method="POST" action="{{ route('orders.archive', $order) }}" onsubmit="return confirm('Arsipkan pesanan ini?')">
+                    <form method="POST" action="{{ route('orders.archive', $order) }}" data-confirm="Arsipkan pesanan ini?">
                         @csrf
                         @method('PATCH')
-                        <button class="button button-secondary" type="submit">Arsipkan</button>
+                        <button class="button button-danger" type="submit">Arsipkan</button>
                     </form>
                 @else
                     <a class="button" href="{{ route('orders.edit', $order) }}">Edit Pesanan</a>
@@ -73,18 +75,19 @@
                     <button class="button" type="submit">Mulai Desain</button>
                 </form>
             @endif
-            <a href="{{ route('orders.index', ['archive' => $order->trashed() ? 'archived' : 'current']) }}">Kembali ke daftar</a>
+            <a class="button button-ghost" href="{{ route('orders.index', ['archive' => $order->trashed() ? 'archived' : 'current']) }}">Kembali ke daftar</a>
         </div>
         @if ($role === \App\Enums\Role::Admin && ! $order->trashed() && $order->status->allowsCancellation())
-            <form class="account-fields mt-6" method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('Batalkan pesanan ini?')">
+            <form class="account-fields mt-6" method="POST" action="{{ route('orders.cancel', $order) }}" data-confirm="Batalkan pesanan ini?">
                 @csrf
                 @method('PATCH')
+                <h2 class="m-0">Pembatalan pesanan</h2>
                 <div>
                     <label for="cancellation_reason">Alasan pembatalan</label>
-                    <textarea id="cancellation_reason" name="cancellation_reason" class="w-full rounded-md border border-slate-400 p-2" rows="3" maxlength="5000" required>{{ is_scalar(old('cancellation_reason')) ? old('cancellation_reason') : '' }}</textarea>
-                    <x-field-error name="cancellation_reason" />
+                    <textarea id="cancellation_reason" name="cancellation_reason" @error('cancellation_reason') aria-invalid="true" aria-describedby="error-cancellation_reason" @enderror rows="3" maxlength="5000" required>{{ is_scalar(old('cancellation_reason')) ? old('cancellation_reason') : '' }}</textarea>
+                    <x-field-error name="cancellation_reason" id="error-cancellation_reason" />
                 </div>
-                <div><button class="button button-secondary" type="submit">Batalkan Pesanan</button></div>
+                <div><button class="button button-danger" type="submit">Batalkan Pesanan</button></div>
             </form>
         @endif
     </section>

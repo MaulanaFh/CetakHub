@@ -9,7 +9,8 @@
 @section('title', $title)
 
 @section('content')
-    <section class="account-card" aria-labelledby="account-title">
+    <x-breadcrumb :href="route('users.index')" label="Pengguna" :current="$title" />
+    <section class="account-card form-card" aria-labelledby="account-title">
         <h1 id="account-title">{{ $title }}</h1>
 
         <form class="account-fields" method="POST" action="{{ $editing ? route('users.update', $account) : route('users.store') }}">
@@ -20,14 +21,14 @@
 
             <div>
                 <label for="name">Nama</label>
-                <input id="name" name="name" type="text" value="{{ is_string(old('name')) ? old('name') : $account->name }}" maxlength="255" required>
-                <x-field-error name="name" />
+                <input id="name" name="name" @error('name') aria-invalid="true" aria-describedby="error-name" @enderror type="text" value="{{ is_string(old('name')) ? old('name') : $account->name }}" maxlength="255" required>
+                <x-field-error name="name" id="error-name" />
             </div>
 
             <div>
                 <label for="email">Email</label>
-                <input id="email" name="email" type="email" value="{{ is_string(old('email')) ? old('email') : $account->email }}" maxlength="255" required>
-                <x-field-error name="email" />
+                <input id="email" name="email" @error('email') aria-invalid="true" aria-describedby="error-email" @enderror type="email" value="{{ is_string(old('email')) ? old('email') : $account->email }}" maxlength="255" required>
+                <x-field-error name="email" id="error-email" />
             </div>
 
             @if (! $ownAccount)
@@ -73,7 +74,7 @@
 
             <div class="form-actions">
                 <button class="button" type="submit">Simpan pengguna</button>
-                <a href="{{ $editing ? route('users.show', $account) : route('users.index') }}">Batal</a>
+                <a class="button button-ghost" href="{{ $editing ? route('users.show', $account) : route('users.index') }}">Batal</a>
             </div>
         </form>
     </section>

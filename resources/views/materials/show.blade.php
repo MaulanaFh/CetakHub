@@ -3,6 +3,7 @@
 @section('title', 'Detail Bahan')
 
 @section('content')
+    <x-breadcrumb :href="route('materials.index')" label="Persediaan" current="Detail bahan" />
     <section class="account-card" aria-labelledby="material-title">
         <h1 id="material-title">{{ $material->name }}</h1>
         @include('materials.stock-condition')
@@ -10,7 +11,7 @@
             <dt>Satuan</dt><dd>{{ $material->unit }}</dd>
             <dt>Saldo stok</dt><dd>{{ $material->current_stock }}</dd>
             <dt>Batas minimum</dt><dd>{{ $material->minimum_stock }}</dd>
-            <dt>Status</dt><dd>{{ $material->trashed() ? 'Diarsipkan' : 'Aktif' }}</dd>
+            <dt>Status</dt><dd><x-badge :label="$material->trashed() ? 'Diarsipkan' : 'Aktif'" :tone="$material->trashed() ? 'slate' : 'green'" /></dd>
         </dl>
         <x-field-error name="material" />
         <div class="form-actions">
@@ -28,15 +29,15 @@
                     @elseif ($material->active_order_materials_exists)
                         <span class="text-sm">Bahan masih dibutuhkan oleh pesanan aktif.</span>
                     @else
-                        <form method="POST" action="{{ route('materials.archive', $material) }}" onsubmit="return confirm('Arsipkan bahan ini?')">
+                        <form method="POST" action="{{ route('materials.archive', $material) }}" data-confirm="Arsipkan bahan ini?">
                             @csrf
                             @method('PATCH')
-                            <button class="button button-secondary" type="submit">Arsipkan Bahan</button>
+                            <button class="button button-danger" type="submit">Arsipkan Bahan</button>
                         </form>
                     @endif
                 @endif
             @endcan
-            <a href="{{ route('materials.index', ['status' => $material->trashed() ? 'archived' : 'active']) }}">Kembali ke daftar</a>
+            <a class="button button-ghost" href="{{ route('materials.index', ['status' => $material->trashed() ? 'archived' : 'active']) }}">Kembali ke daftar</a>
         </div>
     </section>
     @if ($movements !== null)

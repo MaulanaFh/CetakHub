@@ -11,10 +11,10 @@
             <span class="text-sm text-slate-700">Pelanggan masih memiliki pesanan aktif.</span>
         @else
             <form method="POST" action="{{ route('customers.archive', $customer) }}"
-                onsubmit="return confirm('Arsipkan pelanggan ini?')">
+                data-confirm="Arsipkan pelanggan ini?">
                 @csrf
                 @method('PATCH')
-                <button class="button button-secondary" type="submit">Arsipkan</button>
+                <button class="button button-danger" type="submit">Arsipkan</button>
             </form>
         @endif
     @endif

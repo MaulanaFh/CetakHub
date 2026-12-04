@@ -1,10 +1,10 @@
 <section class="account-card" aria-labelledby="priority-title">
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="priority-title" class="mt-0">Pesanan prioritas</h2>
+    <div class="section-heading">
+        <h2 id="priority-title">Pesanan prioritas</h2>
         <a href="{{ $orderListUrl }}">Lihat daftar</a>
     </div>
     <p class="text-sm text-slate-600">{{ $workLabel }} dengan tenggat sampai {{ $deadlineEnd->format('d/m/Y') }}, termasuk yang terlambat.</p>
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Pesanan prioritas">
         <table class="account-table">
             <thead>
                 <tr><th scope="col">Pesanan</th><th scope="col">Status</th><th scope="col">Tenggat</th></tr>
@@ -29,7 +29,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="3">Tidak ada pesanan prioritas.</td></tr>
+                    <tr><td colspan="3"><x-empty-state>Tidak ada pesanan prioritas.</x-empty-state></td></tr>
                 @endforelse
             </tbody>
         </table>

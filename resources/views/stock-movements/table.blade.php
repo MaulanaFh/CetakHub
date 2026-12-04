@@ -1,6 +1,6 @@
 @php($canManageMovement = auth()->user()->can('manage', \App\Models\StockMovement::class))
-<div class="table-scroll">
-    <table class="account-table">
+<div class="table-scroll" tabindex="0" role="region" aria-label="Jurnal pergerakan stok">
+    <table class="account-table" data-wide>
         <thead>
             <tr>
                 <th scope="col">Nomor / waktu</th>
@@ -26,7 +26,7 @@
                         </td>
                     @endif
                     <td>
-                        {{ $movement->type->label() }}
+                        <x-badge :status="$movement->type" />
                         @if ($movement->reverses_id)<br>Koreksi #{{ $movement->reverses_id }}@endif
                         @if ($movement->reversal_exists)<br>Sudah dikoreksi @endif
                     </td>
@@ -49,7 +49,7 @@
                     @endif
                 </tr>
             @empty
-                <tr><td colspan="{{ 7 + (int) $showMaterial + (int) $canManageMovement }}">Belum ada pergerakan stok yang sesuai.</td></tr>
+                <tr><td colspan="{{ 7 + (int) $showMaterial + (int) $canManageMovement }}"><x-empty-state>Belum ada pergerakan stok yang sesuai.</x-empty-state></td></tr>
             @endforelse
         </tbody>
     </table>

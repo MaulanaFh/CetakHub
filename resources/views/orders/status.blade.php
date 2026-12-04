@@ -1,4 +1,4 @@
-<span class="inline-block rounded bg-slate-200 px-2 py-1 text-sm font-semibold text-slate-800">{{ $order->status->label() }}</span>
+<x-badge :status="$order->status" />
 @if ($order->trashed())
-    <span class="inline-block rounded bg-slate-100 px-2 py-1 text-sm text-slate-700">Diarsipkan</span>
+    <x-badge label="Diarsipkan" />
 @endif

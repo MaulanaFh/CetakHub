@@ -97,12 +97,26 @@ Agregasi memakai SQL, relasi daftar memakai eager loading, dan preview dibatasi.
 | Pemeriksaan | Hasil |
 |---|---|
 | Migration pengembangan | `php artisan migrate:status` dan metadata baca-saja pada MariaDB 10.4.32 `cetakhub` mengonfirmasi 14 migration `Ran`. Migration versi sesi tercatat pada batch 10 dan `users.session_version` tersedia sebagai `BIGINT UNSIGNED NOT NULL DEFAULT 0`. |
-| Manual | Bukti konfirmasi pengguna tetap 31/31 skenario browser Tahap 10 dan 9/9 smoke test Tahap 11. Belum ada konfirmasi uji browser finalisasi sesi Tahap 12. Status migration mengonfirmasi skema. Hasil browser dicatat saat pengguna mengonfirmasinya. |
+| Manual | Saat checkpoint Tahap 12, bukti konfirmasi pengguna mencakup 31/31 skenario browser Tahap 10 dan 9/9 smoke test Tahap 11. Hasil uji browser sesi pascapatch kemudian dikonfirmasi pengguna dan dicatat di bawah. |
 | SEC-08 | Pengguna mengonfirmasi empat pasangan kontak di `ced808c` merupakan data dummy. Seluruh nilai tetap absen dari kandidat. Pada audit checkpoint, `main` GitHub menunjuk `def162e` dan dapat menjangkau `ced808c`. |
 | Kandidat dan commit lokal | **Siap.** Daftar 33 path cocok, termasuk 27 perubahan, tiga penghapusan, dan tiga file baru. Pemeriksaan isi, metadata, dan aturan ignore tidak menemukan file sensitif atau perubahan di luar kandidat. Staging kosong. |
 | Regresi akhir | Suite SQLite in-memory kembali lulus 178 tes dan 3.196 assertion. `git diff --check` lulus. |
 | Push | **Siap setelah commit lokal.** Konfirmasi data dummy menutup SEC-08. Push biasa ke `origin/main` dapat dilakukan setelah memeriksa bahwa commit hanya mencakup daftar 33 path yang diaudit. |
 | Batas verifikasi | SEC-09 untuk HTTPS dan server target, PHP 8.4, dan MySQL tetap terbuka. SEC-11 untuk performa pada volume yang lebih besar tetap terbuka. MariaDB XAMPP 1030 masih menjadi kendala infrastruktur terpisah. |
+
+## Konfirmasi browser sesi Tahap 12
+
+Pada 4 Desember 2026, pengguna mengonfirmasi kelima pemeriksaan berikut lulus dalam pengujian browser pascapatch sesi. Bukti ini melengkapi regresi otomatis SEC-02 dan SEC-10.
+
+| Pemeriksaan | Hasil yang dikonfirmasi pengguna |
+|---|---|
+| Penggantian kata sandi | Lulus. Penggantian kata sandi berhasil. |
+| Penolakan kata sandi lama | Lulus. Login dengan kata sandi lama ditolak. |
+| Pencabutan sesi pada browser lain | Lulus. Sesi pada browser lain dicabut setelah penggantian kata sandi. |
+| Penolakan akun nonaktif | Lulus. Akun nonaktif ditolak. |
+| Penolakan sesi lama setelah aktivasi ulang | Lulus. Sesi lama tetap ditolak setelah akun diaktifkan kembali. |
+
+SEC-09 tetap terbuka untuk deployment, HTTPS, PHP 8.4, dan MySQL. SEC-11 tetap terbuka untuk verifikasi performa skala besar. Akar kerusakan fisik MariaDB belum diketahui dan pemberian privilege terkait error historis `1030` belum diuji ulang.
 
 ## File perubahan
 

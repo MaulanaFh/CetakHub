@@ -1,12 +1,9 @@
 @extends('layouts.app')
 
 @section('content')
-    <header class="mb-5">
-        <h1 class="mt-0 mb-1">@yield('title')</h1>
-        <p class="m-0 text-sm text-slate-600">@yield('report-description')</p>
-    </header>
+    <x-page-heading :title="trim($__env->yieldContent('title'))" :description="trim($__env->yieldContent('report-description'))" />
 
-    <nav class="mb-4 flex flex-wrap gap-3" aria-label="Jenis laporan">
+    <nav class="report-nav" aria-label="Jenis laporan">
         @can('view-order-report')
             <a @class(['button', 'button-secondary' => ! request()->routeIs('reports.orders')])
                href="{{ route('reports.orders') }}" @if (request()->routeIs('reports.orders')) aria-current="page" @endif>Pesanan</a>
@@ -21,7 +18,7 @@
         @endcan
     </nav>
 
-    <section class="mb-5 rounded-lg border border-slate-200 bg-white p-4" aria-label="Filter laporan">
+    <section class="filter-panel" aria-label="Filter laporan">
         <p class="mt-0 text-sm text-slate-700">
             @if (isset($filters['from'], $filters['to']))
                 Periode {{ $filters['from'] }} sampai {{ $filters['to'] }} WIB, inklusif.
@@ -36,14 +33,15 @@
             @foreach (['from' => 'Tanggal awal', 'to' => 'Tanggal akhir'] as $key => $label)
                 <div>
                     <label for="{{ $key }}">{{ $label }}</label>
-                    <input id="{{ $key }}" name="{{ $key }}" type="date" value="{{ is_string(old($key)) ? old($key) : ($filters[$key] ?? '') }}">
-                    <x-field-error :name="$key" />
+                    <input id="{{ $key }}" name="{{ $key }}" type="date" value="{{ is_string(old($key)) ? old($key) : ($filters[$key] ?? '') }}"
+                        @error($key) aria-invalid="true" aria-describedby="error-{{ $key }}" @enderror>
+                    <x-field-error :name="$key" :id="'error-'.$key" />
                 </div>
             @endforeach
             @yield('report-filters')
             <div class="form-actions">
                 <button class="button" type="submit">Terapkan Filter</button>
-                <a href="{{ route(request()->route()->getName()) }}">Reset Filter</a>
+                <a class="button button-ghost" href="{{ route(request()->route()->getName()) }}">Reset Filter</a>
             </div>
         </form>
     </section>
