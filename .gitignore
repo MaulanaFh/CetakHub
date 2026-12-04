@@ -5,11 +5,13 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/demo/
 /vendor
 .env
 .env.*
 !.env.example
 !.env.example.innodb
+!.env.example.demo
 .envrc
 .npmrc
 .phpactor.json

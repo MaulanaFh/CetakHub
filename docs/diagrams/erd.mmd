@@ -1,0 +1,117 @@
+erDiagram
+    users ||--o{ orders : mencatat
+    users |o--o{ orders : membatalkan
+    customers ||--o{ orders : memesan
+    orders ||--o{ design_revisions : memiliki
+    users ||--o{ design_revisions : mengunggah
+    users |o--o{ design_revisions : meninjau
+    orders ||--o{ order_materials : membutuhkan
+    materials ||--o{ order_materials : dipakai
+    materials ||--o{ stock_movements : dijurnal
+    orders |o--o{ stock_movements : terkait
+    users ||--o{ stock_movements : mencatat
+    stock_movements |o--o| stock_movements : membalik
+    orders ||--o{ production_histories : memiliki
+    users ||--o{ production_histories : menjalankan
+
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        timestamp email_verified_at
+        varchar password
+        varchar remember_token
+        varchar role
+        boolean is_active
+        bigint session_version
+        timestamp created_at
+        timestamp updated_at
+    }
+    customers {
+        bigint id PK
+        varchar name
+        varchar phone
+        varchar email
+        text address
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+    orders {
+        bigint id PK
+        varchar order_code UK
+        bigint customer_id FK
+        bigint user_id FK
+        varchar title
+        text description
+        varchar size
+        varchar requested_material
+        varchar finishing
+        int quantity
+        date deadline
+        text notes
+        varchar status
+        bigint cancelled_by FK
+        timestamp cancelled_at
+        text cancellation_reason
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+    design_revisions {
+        bigint id PK
+        bigint order_id FK
+        bigint user_id FK
+        int version
+        varchar file_path UK
+        varchar original_filename
+        text notes
+        varchar approval_status
+        bigint reviewed_by FK
+        timestamp reviewed_at
+        text review_notes
+        timestamp created_at
+        timestamp updated_at
+    }
+    materials {
+        bigint id PK
+        varchar name UK
+        varchar unit
+        decimal current_stock "14,3"
+        decimal minimum_stock "14,3"
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+    order_materials {
+        bigint id PK
+        bigint order_id FK
+        bigint material_id FK
+        decimal quantity "14,3"
+        timestamp created_at
+        timestamp updated_at
+    }
+    stock_movements {
+        bigint id PK
+        bigint material_id FK
+        bigint order_id FK
+        bigint user_id FK
+        bigint reverses_id FK, UK
+        enum type
+        decimal quantity "14,3"
+        decimal stock_before "14,3"
+        decimal stock_after "14,3"
+        text notes
+        varchar idempotency_key UK
+        timestamp created_at
+        timestamp updated_at
+    }
+    production_histories {
+        bigint id PK
+        bigint order_id FK
+        bigint user_id FK
+        varchar status
+        text notes
+        timestamp created_at
+        timestamp updated_at
+    }

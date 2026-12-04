@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> waiting_queue : Inventory berhasil mengeluarkan seluruh bahan
+    waiting_queue --> printing : Production mulai cetak
+    printing --> finishing : Production mulai finishing
+    finishing --> completed : Production selesaikan
+    completed --> [*]
+    note right of waiting_queue : Pesanan ready_production
+    note right of printing : Pesanan in_production
+    note right of finishing : Pesanan tetap in_production
+    note right of completed : Pesanan completed

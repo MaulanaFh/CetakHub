@@ -1,80 +1,86 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CetakHub
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+CetakHub adalah aplikasi web untuk mengelola pesanan percetakan dari pencatatan pelanggan hingga produksi selesai. Proyek ini dibuat untuk tugas akhir Pengembangan Aplikasi Web. CetakHub membantu tim yang sebelumnya mencatat revisi desain, kebutuhan bahan, dan progres produksi secara terpisah untuk melihat alur pekerjaan dan riwayatnya di satu tempat.
 
-## Menyiapkan akun Owner awal CetakHub
+## Fitur dan pengguna
 
-1. Pastikan aplikasi mengarah ke database lokal CetakHub. Jalankan `php artisan migrate:status` untuk meninjau migration, lalu `php artisan migrate` untuk menerapkan migration yang masih tertunda.
-2. Jalankan perintah berikut dari terminal interaktif di direktori proyek.
+CetakHub mencakup login, pengelolaan akun, pelanggan dan pesanan, revisi desain privat, persediaan dan jurnal stok, tahapan produksi, dashboard, serta tiga laporan operasional.
+
+| Role | Tanggung jawab |
+|---|---|
+| Owner | Memantau operasi, membaca laporan, dan mengelola akun. |
+| Admin | Mengelola pelanggan dan pesanan, mencatat keputusan desain, dan mengelola akun staf sesuai policy. |
+| Designer | Memulai desain, mengunggah versi, dan menindaklanjuti catatan revisi. |
+| Inventory | Mengelola bahan dan jurnal, mencatat kebutuhan, serta mengonfirmasi pengeluaran. |
+| Production | Mengunduh desain final dan menjalankan cetak, finishing, serta penyelesaian. |
+
+## Teknologi dan prasyarat
+
+- Laravel 12, Blade, Tailwind CSS 4, JavaScript lokal, dan Vite 6.
+- PHP CLI dan Composer 2. Manifest menerima PHP `^8.2`. PHP 8.2.12 adalah versi yang diuji pada proyek ini. Target PRD adalah PHP 8.4 dan belum diuji. Siapkan extension yang diminta Composer serta `pdo_mysql`, `pdo_sqlite`, dan `fileinfo`.
+- Node.js dan npm untuk build. Node.js 26.13.0 dan npm 11.20.0 dipakai pada verifikasi. Lockfile mempertahankan override Rollup WebAssembly 4.69.2.
+- MariaDB 10.4.32 dengan InnoDB telah diverifikasi. MySQL belum diuji. Suite otomatis default memakai SQLite in-memory.
+
+Di PowerShell gunakan `npm.cmd` jika kebijakan sistem memblokir `npm.ps1`. Perintah di bawah menggunakan PowerShell dari root repository.
+
+## Instalasi baru
+
+1. Ambil source dan instal dependency dari lockfile.
+
+   ```powershell
+   git clone https://github.com/MaulanaFh/CetakHub.git
+   Set-Location CetakHub
+   composer install
+   composer check-platform-reqs
+   npm.cmd ci
+   ```
+
+2. Buat `.env` untuk instalasi baru. Isi koneksi ke skema development `cetakhub` yang disiapkan administrator, dengan akun database lokal yang sesuai. Gunakan `DB_CONNECTION=mysql` untuk MariaDB sesuai konfigurasi proyek. Isi `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`. Kosongkan `DB_URL` bila memakai field tersebut.
+
+   ```powershell
+   Copy-Item .env.example .env
+   php artisan key:generate
+   php artisan migrate:status
+   php artisan migrate
+   php artisan migrate:status
+   ```
+
+   Pada skema baru, status awal dapat menunjukkan tabel migration belum ada. Verifikasi bahwa target adalah database baru yang dimaksud sebelum migration maju.
+
+3. Buat satu Owner awal dengan prompt terminal tersembunyi. Masukkan nama, email unik, dan kata sandi minimal delapan karakter. Akun berikutnya dibuat melalui **Pengguna** sesuai policy.
 
    ```powershell
    php artisan cetakhub:create-owner
    ```
 
-3. Masukkan nama, email unik, dan kata sandi minimal delapan karakter, lalu ulangi kata sandi. Kedua input kata sandi disembunyikan.
-4. Buka halaman `/login` dan masuk dengan akun yang baru dibuat. Jika akun Owner sudah tersedia, kelola akun berikutnya dari menu **Pengguna**.
+4. Bangun aset dan jalankan server loopback. Buka [login lokal](http://127.0.0.1:8000/login). Gunakan `npm.cmd run dev` di terminal lain bila memerlukan pemantauan perubahan aset saat pengembangan.
 
-Jalankan `php artisan test` untuk menguji autentikasi dan role dengan SQLite in-memory. Konfigurasi testing menolak cache konfigurasi dan target database selain SQLite in-memory. Pengujian row lock dengan koneksi MySQL/MariaDB terpisah diperlukan untuk memverifikasi request bersamaan.
+   ```powershell
+   npm.cmd run build
+   php artisan serve --host=127.0.0.1 --port=8000
+   ```
 
-## About Laravel
+### Repository yang sudah digunakan
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Gunakan `.env`, `APP_KEY`, dan data yang sudah tersedia. Setelah memperbarui source, tinjau `php artisan migrate:status`, pasang ulang dependency bila lockfile berubah, lalu jalankan migration maju yang tertunda pada target yang sudah diverifikasi dan bangun ulang aset. Akun Owner yang sudah ada dapat langsung masuk melalui halaman login.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Pengujian dan demo
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```powershell
+php artisan test --compact --do-not-cache-result
+php vendor/bin/pint --test
+npm.cmd run build
+```
 
-## Learning Laravel
+Bootstrap menolak konfigurasi pengujian di luar SQLite in-memory. Pengujian dua koneksi InnoDB memakai instance terpisah. Demo menggunakan skema dan akun `cetakhub_demo`, konfigurasi `.env.demo`, serta runtime privat tersendiri. Ikuti prosedur persetujuan provisioning di panduan demo.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Dokumentasi | Isi |
+|---|---|
+| [Panduan pengguna](docs/USER_GUIDE.md) | Cara menjalankan pekerjaan sesuai role dan membaca pesan penolakan. |
+| [Dokumentasi teknis](docs/TECHNICAL_DOCUMENTATION.md) dan [database](docs/DATABASE_DOCUMENTATION.md) | Arsitektur, transaksi, keamanan, skema, ERD, dan diagram workflow. |
+| [Setup demo](docs/DEMO_SETUP.md) dan [skenario presentasi](docs/DEMO_SCENARIO.md) | Isolasi, generator sintetis, rundown 10–15 menit, dan fallback. |
+| [Ringkasan pengujian](docs/TESTING_SUMMARY.md) | Bukti dan tautan ke laporan integrasi, konkurensi, keamanan, serta UI/UX. |
+| [Tangkapan layar](docs/screenshots/README.md) | Lima dashboard dan halaman operasional dengan data sintetis. |
+| [Batasan](docs/KNOWN_LIMITATIONS.md), [PRD](PRD.md), dan [progres](PROGRESS.md) | Cakupan MVP dan verifikasi yang masih tertunda. |
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
-
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-## Laravel Sponsors
-
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+CetakHub adalah MVP untuk demonstrasi. Penggunaan publik memerlukan verifikasi deployment, HTTPS, runtime target, dan performa yang dicatat dalam batasan proyek.

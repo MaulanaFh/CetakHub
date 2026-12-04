@@ -1,0 +1,18 @@
+stateDiagram-v2
+    [*] --> pending : Admin membuat pesanan
+    pending --> in_design : Designer mulai desain
+    in_design --> waiting_approval : Designer unggah versi
+    waiting_approval --> in_design : Admin minta revisi desain
+    waiting_approval --> waiting_material : Admin setujui versi terbaru
+    waiting_material --> waiting_material : Stok kurang atau snapshot usang ditolak
+    waiting_material --> ready_production : Pengeluaran atomik dan waiting_queue
+    ready_production --> in_production : Mulai cetak
+    in_production --> in_production : Finishing
+    in_production --> completed : Selesaikan produksi
+    pending --> cancelled : Admin batalkan dengan alasan
+    in_design --> cancelled : Admin batalkan dengan alasan
+    waiting_approval --> cancelled : Admin batalkan dengan alasan
+    waiting_material --> cancelled : Admin batalkan dengan alasan
+    completed --> completed : Arsip atau pulihkan flag deleted_at
+    cancelled --> cancelled : Arsip atau pulihkan flag deleted_at
+    note right of waiting_approval : revision_needed adalah keputusan versi desain

@@ -31,6 +31,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | Baseline Git Tahap 10 | VERIFIED | Working tree dan staging bersih. `main` dan referensi lokal `origin/main` menunjuk `b36397a`. Pengguna mengonfirmasi commit dan push FR-10 ke `main`. |
 | Baseline Git Tahap 12 | VERIFIED | Working tree dan staging bersih saat mulai. `HEAD`, `origin/main` lokal, dan `main` di GitHub menunjuk `def162e`, checkpoint Tahap 11. |
 | Baseline Git Tahap 13 | VERIFIED | Checkpoint Tahap 12 `fe42cf7` cocok dengan `HEAD`, referensi lokal `origin/main`, dan `refs/heads/main` di GitHub. Saat dilanjutkan, perubahan frontend Tahap 13 sudah tersedia dan staging kosong. |
+| Baseline Git Tahap 14 | VERIFIED | Checkpoint Tahap 13 `0cedd71a6f4bbad8b7b371cef11017db57370ae7` cocok dengan `HEAD`, referensi lokal `origin/main`, dan `refs/heads/main` di GitHub. Working tree dan staging bersih saat mulai. |
 | Koneksi pengembangan saat finalisasi Tahap 10 | VERIFIED | MariaDB 10.4.32 kembali dapat diakses. `migrate:status` di dalam transaksi baca-saja mengonfirmasi 13 migration `Ran` hingga batch 9. Delapan tabel bisnis terverifikasi memakai InnoDB. |
 | Koneksi MariaDB setelah pemulihan Tahap 13 | VERIFIED | Koneksi Laravel ke MariaDB 10.4.32 berhasil. `migrate:status` di dalam transaksi baca-saja mengonfirmasi 14 migration `Ran` hingga batch 10, termasuk versi sesi. Pengguna mengonfirmasi 14 pemeriksaan pemulihan lulus. |
 | Migration bawaan users, cache dan jobs | VERIFIED | Ketiganya `Ran` di batch 1, mencakup tabel infrastruktur seperti `sessions`, `password_reset_tokens`, `cache`, dan `jobs`. Metadata mengonfirmasi indeks unik pada `users.email`. |
@@ -43,7 +44,9 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | `order_materials`, `stock_movements`, `production_histories` | VERIFIED | Pemeriksaan baca-saja `migrate:status` pada 3 Desember menunjukkan `Ran` pada batch 7, 8, dan 9 secara berurutan. Metadata MariaDB mengonfirmasi ketiganya memakai InnoDB. Migration juga lulus di SQLite in-memory. |
 | Prosedur akun awal Owner | VERIFIED | Berdasarkan konfirmasi pengguna, command `php artisan cetakhub:create-owner` berhasil membuat akun Owner awal dan login manual melalui browser berhasil. Skenario command juga lulus di SQLite. Panduan ada di README. |
 | Seeder bawaan dan akun awal | VERIFIED | `DatabaseSeeder` tidak lagi membuat akun. Tes SQLite memastikan nol akun setelah seeder dijalankan. Owner awal disediakan melalui `php artisan cetakhub:create-owner` interaktif. |
-| Data demo MVP | NOT_STARTED | Dataset demo terpisah belum disiapkan. Fixture sintetis hanya digunakan pada lingkungan uji terisolasi. |
+| Generator demo MVP | VERIFIED | `cetakhub:seed-demo --env=demo --check` lulus pada dataset MariaDB terisi. Pengguna mengonfirmasi pembuatan dataset dan penolakan rerun interaktif melalui `DEMO-02` dan `DEMO-05`. Pengujian SQLite mencakup transaksi, kompensasi file, dan penolakan rerun. |
+| Provisioning MariaDB demo | VERIFIED | Skema dan akun loopback `cetakhub_demo` tersedia pada MariaDB XAMPP 10.4.32. Hak terbatas pada skema demo. Akses ke `cetakhub` dan `cetakhub_testing` ditolak pada server target. Konfigurasi, runtime, dan 14 migration demo terverifikasi. [Prosedur](docs/DEMO_SETUP.md) |
+| Dataset aktual MariaDB demo | VERIFIED | Snapshot baca-saja mengonfirmasi lima role aktif, 15 pelanggan, 30 pesanan, 14 bahan, 23 PDF privat dengan metadata, 34 kebutuhan, 41 jurnal dan 37 riwayat produksi. Sebanyak 18 invariant bisnis dan 11 kelompok tambahan lulus. |
 | Migration versi sesi akun | VERIFIED | Migration maju menambah `users.session_version` dan lulus pada SQLite serta MariaDB `cetakhub_testing`. Pemeriksaan terakhir pada database pengembangan `cetakhub` menunjukkan migration `Ran` di batch 10 dan kolom `BIGINT UNSIGNED NOT NULL DEFAULT 0` tersedia. Total 14 migration tercatat. |
 | Isolasi database testing | VERIFIED | `phpunit.xml` memaksa SQLite `:memory:`, DB_URL kosong, cache/sesi array. Bootstrap memblokir konfigurasi cache dan target selain SQLite in-memory, lalu hanya mendaftarkan koneksi SQLite. Tes subprocess mengonfirmasi penolakan MySQL `cetakhub` dan pengalihan lewat DB_URL. |
 
@@ -80,6 +83,14 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 | UI responsif, validasi dan flash message Tahap 13 | VERIFIED | Pengguna mengonfirmasi 13 dari 13 skenario `UI-01`–`UI-13` lulus, tanpa masalah UI yang dilaporkan. Bukti implementasi mencakup 39 sampel di enam viewport Chrome headless. |
 | Pengujian otomatis Tahap 13 | VERIFIED | Suite finalisasi SQLite in-memory kembali lulus 187 tes dan 3.304 assertion. Build CSS/JS, Pint, audit route dan diff lulus. Bukti browser dan batas cakupan tercatat di [docs/UI_UX_REVIEW.md](docs/UI_UX_REVIEW.md). |
 | Audit checkpoint Git Tahap 13 | VERIFIED | Baseline `fe42cf7`. Kandidat akhir berisi 38 file tracked diubah, 22 file baru, dan nol penghapusan. Audit isi dan aturan ignore tidak menemukan file sensitif atau artefak lokal dalam kandidat. Staging kosong. |
+| Pengujian generator Tahap 14 | VERIFIED | 14 tes baru mencakup guard sebelum akses DB, konfigurasi runtime, dataset, akses dashboard lima role, hash, rerun, rollback dan kompensasi file. Audit dataset memeriksa 20 invariant tanpa penyimpangan di SQLite in-memory. |
+| Verifikasi otomatis Tahap 14 | VERIFIED | Finalisasi mengulang 201 tes dan 3.493 assertion. Pint, build Vite, audit diff dan 63 route lulus. Snapshot baca-saja `cetakhub` mengonfirmasi 14 migration `Ran` hingga batch 10 dan jumlah baris delapan tabel bisnis sama dengan sebelum provisioning. [Ringkasan pengujian](docs/TESTING_SUMMARY.md) |
+| Dokumentasi pengguna Tahap 14 | VERIFIED | README, panduan lima role, setup demo, dan skenario presentasi 13 menit tersedia. Pengguna mengonfirmasi tinjauan bahan presentasi melalui `DEMO-06`. |
+| Dokumentasi teknis Tahap 14 | IMPLEMENTED | Panduan arsitektur, skema database, ringkasan bukti dan batas verifikasi tersedia. |
+| ERD dan diagram Tahap 14 | IMPLEMENTED | Empat sumber Mermaid dan blok Markdown yang cocok tersedia untuk ERD, arsitektur, pesanan dan produksi. |
+| Tangkapan layar Tahap 14 | VERIFIED | Edge 158 menghasilkan 16 gambar sintetis termasuk lima dashboard dan tampilan mobile. Seluruh gambar diperiksa visual. [Indeks tangkapan layar](docs/screenshots/README.md) |
+| Acceptance manual Tahap 14 | VERIFIED | Pengguna mengonfirmasi langsung telah menjalankan `DEMO-01`–`DEMO-06` dan seluruh enam skenario lulus. [Checklist DEMO-01–DEMO-06](docs/DEMO_SCENARIO.md#checklist-acceptance-tahap-14) |
+| Audit checkpoint Git Tahap 14 | VERIFIED | Baseline `0cedd71`. Audit 4 file tracked diubah, 35 file baru, nol penghapusan, serta 16 gambar sintetis dan empat diagram lulus. Staging kosong. |
 | Tes otomatis Tahap 1 | VERIFIED | `php artisan test --do-not-cache-result` lulus 29 tes dan 275 assertion di SQLite in-memory. Pint pada file PHP terkait dan `git diff --check` lulus. |
 | Integrasi otomatis lintas role Tahap 10 | VERIFIED | Finalisasi mengulang suite SQLite in-memory dan lulus 139 tes serta 2.960 assertion. Matriks PRD §9, hasil, dan batas verifikasi tercatat di [docs/INTEGRATION_TESTING.md](docs/INTEGRATION_TESTING.md). |
 | Simulasi browser lintas role Tahap 10 | VERIFIED | Pengguna mengonfirmasi 31 dari 31 skenario berhasil melalui browser untuk Owner, Admin, Designer, Inventory, dan Production. |
@@ -105,7 +116,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 
 ## 5. Tugas saat ini dan langkah berikutnya
 
-**Tahap 13 berstatus `VERIFIED` dan siap untuk checkpoint Git.** Setelah checkpoint berhasil, target berikutnya adalah Tahap 14 Data Demo dan Dokumentasi.
+**Tahap 14 Data Demo dan Dokumentasi berstatus `VERIFIED` dan siap untuk checkpoint Git.** Pengguna mengonfirmasi keenam skenario acceptance lulus. Setelah checkpoint berhasil, target berikutnya adalah Tahap 15 Final Release dan Presentasi.
 
 ## 6. Kendala, asumsi, dan verifikasi tertunda
 
@@ -117,7 +128,7 @@ Status di bawah berdasarkan audit repository, pemeriksaan metadata database, has
 - FR-05 memverifikasi versi dan keputusan tunggal, pembatalan serta edit spesifikasi dalam kedua urutan, dan file lama setelah rollback atau `1205` sesudah penulisan file baru. FR-06 dan FR-07 memverifikasi pengarsipan/perubahan satuan, saldo dan jurnal eksak, snapshot usang, replay, koreksi tunggal, pembatalan, kebutuhan yang beku, dan batch pengeluaran multi-bahan.
 - FR-08 memverifikasi penolakan tahap usang dalam transaksi pertama setelah menunggu lock pesanan, satu riwayat baru, serta arsip hanya pada status terminal. Kasus deadlock terkontrol memverifikasi retry setelah `1213`; kasus batas retry berhenti setelah tiga `1205`. Audit baca-saja 14 invariant di skema pengujian menemukan nol penyimpangan.
 - MariaDB XAMPP pengembangan dapat dibaca kembali. Error `1030` saat pemberian hak akun pengujian tetap menjadi kendala infrastruktur yang belum diselesaikan. Instance pengujian memakai port `33317` dan direktori data yang diabaikan Git. Skema pengujian kosong dan akun tanpa hak pengujian hasil setup parsial pada server pengembangan dipertahankan.
-- Pemulihan tabel sistem `mysql.db` pada Tahap 13 dikonfirmasi pengguna dan koneksi aplikasi terverifikasi kembali melalui transaksi baca-saja. Akar penyebab kerusakan fisik belum diketahui. Pemberian privilege terkait error historis `1030` belum diuji ulang.
+- Pemulihan tabel sistem `mysql.db` pada Tahap 13 dikonfirmasi pengguna. Pembacaan tabel privilege Aria dan indeksnya berhasil sebelum dan sesudah provisioning Tahap 14. Pemberian hak pada skema demo berhasil tanpa `1030`. Percobaan historis untuk akun konkurensi tetap tercatat dan tidak diulang. Akar penyebab kerusakan fisik belum diketahui.
 - SEC-09 dan SEC-11 tetap terbuka. Bukti pemulihan MariaDB mencakup startup normal dan akses aplikasi menurut pengguna. MySQL, PHP 8.4, deployment, HTTPS, dan performa skala besar belum diverifikasi.
 - MariaDB lokal dapat diakses kembali pada Tahap 3B. `php artisan migrate:status` mengonfirmasi batch 4 sudah diterapkan. Pemeriksaan dilakukan baca-saja.
 - Pengguna mengonfirmasi 31 skenario simulasi browser Tahap 10 dan sembilan smoke test pengembangan setelah Tahap 11 lulus. Bukti lock wait, deadlock dan retry MariaDB terisolasi tersedia pada hasil Tahap 11.
@@ -435,6 +446,36 @@ Pengujian manual FR-10 dengan data sintetis
 - `migrate:status` dalam snapshot transaksi baca-saja mengonfirmasi MariaDB 10.4.32 dan 14 migration `Ran` hingga batch 10. Delapan tabel bisnis memakai InnoDB, satu Owner aktif tersedia, kolom versi sesi terkonfirmasi, dan 17 pemeriksaan invariant mencatat nol penyimpangan. Transaksi audit diakhiri dengan `ROLLBACK`.
 - Audit kandidat dari `fe42cf7` mencakup 38 file tracked diubah, 22 file baru dan nol penghapusan. Kandidat bertambah satu file tracked karena hasil uji sesi dicatat di laporan keamanan. Berkas lokal dan artefak browser berada di luar kandidat. Staging kosong.
 - Tahap 13 siap untuk checkpoint Git. Tahap 14 Data Demo dan Dokumentasi menjadi target setelah checkpoint berhasil.
+
+### 2026-12-04 — Implementasi Tahap 14 Data Demo dan Dokumentasi
+
+- Checkpoint Tahap 13 `0cedd71` terkonfirmasi di `HEAD`, `origin/main` lokal dan `main` GitHub. Baseline bersih dan 187 tes SQLite dengan 3.304 assertion lulus.
+- Tambah template environment demo, command interaktif dengan pemeriksaan target baca-saja, generator dan audit invariant. Runtime `storage/demo/` terpisah dan diabaikan Git. Migration serta `DatabaseSeeder` bawaan tetap sama.
+- Suite akhir lulus 201 tes, 3.493 assertion, dan 20 invariant dataset sintetis. Build Vite, Pint, 63 route dan pemeriksaan diff lulus. Snapshot baca-saja MariaDB development 10.4.32 mengonfirmasi 14 migration `Ran` hingga batch 10.
+- README, panduan setup dan role, dokumentasi proyek, empat diagram Mermaid, skenario presentasi, dan 16 tangkapan layar sintetis tersedia. Provisioning database, dataset MariaDB demo, dan simulasi manual masih tertunda. Tahap 14 berstatus `IMPLEMENTED`.
+- Kandidat checkpoint mencakup 4 file tracked diubah, 35 file baru dan nol penghapusan. Kandidat berisi template tanpa kredensial, kode dan tes, dokumentasi, dan 16 gambar sintetis. Staging kosong.
+
+### 2026-12-04 — Provisioning dan migration MariaDB demo
+
+- Pengguna menyetujui provisioning demo. Konfirmasi backup SQL development pascapemulihan tercatat pada Tahap 13. Audit awal mengonfirmasi MariaDB XAMPP 10.4.32 di `127.0.0.1:3306` berjalan dalam mode normal, `mysql.db` dapat dibaca, dan target demo belum ada.
+- Buat skema `cetakhub_demo` dengan `utf8mb4_unicode_ci` dan akun `cetakhub_demo` untuk `127.0.0.1`. Hak yang diberikan adalah `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `ALTER`, `INDEX`, dan `REFERENCES` pada skema demo. Hak global efektif dan `GRANT OPTION` tidak ada. Probe `USE cetakhub` dan `USE cetakhub_testing` pada server target masing-masing ditolak dengan `1044`.
+- `.env.demo` dibuat dari template dengan kunci dan sandi database acak khusus demo. Runtime dan cookie terpisah. ACL Windows pada konfigurasi dan runtime dibatasi. Git mengabaikan keduanya. Guard menolak percobaan override `DB_URL` dan `APP_CONFIG_CACHE`.
+- `seed-demo --check` mengonfirmasi target demo dari `0/14` menjadi `14/14` setelah migration maju. Semua migration demo `Ran` pada batch 1, delapan tabel bisnis InnoDB kosong, dan direktori desain kosong. Development tetap `14/14 Ran` hingga batch 10 dengan jumlah baris kedelapan tabel bisnis sama sebelum dan sesudah.
+- Generator interaktif diserahkan kepada pengguna untuk mengisi lima kata sandi. Pembuatan dataset, pemeriksaan HTTP demo, dan simulasi manual masih tertunda. Tahap 14 berstatus `IMPLEMENTED`.
+
+### 2026-12-04 — Finalisasi teknis Tahap 14
+
+- PHP dari akun Windows pengguna sempat menerima `Permission denied` saat membaca `.env.demo`. ACL awal hanya mencakup SYSTEM, Administrators, dan akun sandbox provisioning. Pengguna memberi `Read` pada file dan `Modify` pada `storage/demo` beserta turunannya dari PowerShell Administrator. Seluruh 11 lokasi runtime berhasil diproses. `is_readable` dan `is_writable` bernilai `true` di PowerShell biasa, dan `seed-demo --check` lulus untuk `cetakhub_demo` dengan 14 migration. [Troubleshooting Windows](docs/DEMO_SETUP.md#troubleshooting-izin-windows)
+- Audit snapshot MariaDB demo mencakup 18 invariant bisnis dan 11 kelompok tambahan. Semua lulus. Saldo, jurnal, pengeluaran bahan, versi dan 23 file desain privat, urutan produksi, dashboard lima role, serta tiga laporan direkonsiliasi. Jumlah fixture awal hanya dicatat sebagai pembanding. Akses dari akun demo ke skema development dan konkurensi ditolak dengan `1044` pada server target.
+- Development tetap dapat diakses dengan 14 migration `Ran` dan jumlah baris pada delapan tabel bisnis sama dengan snapshot sebelum provisioning. Audit database dilakukan dalam transaksi baca-saja. Dataset demo dipertahankan.
+- Suite lulus 201 tes dan 3.493 assertion. Audit SQLite memeriksa 20 invariant. Pint, build Vite, diff, dan 63 route lulus. Kandidat dari `0cedd71` tetap 4 file diubah, 35 baru, 0 dihapus. Empat diagram dan 16 gambar sintetis diaudit. Render Mermaid di GitHub belum diperiksa. Staging kosong.
+- `DEMO-01` lulus. Tahap 14 tetap `IMPLEMENTED` sampai hasil manual `DEMO-02`–`DEMO-06` terkonfirmasi. [Checklist acceptance](docs/DEMO_SCENARIO.md#checklist-acceptance-tahap-14)
+
+### 2026-12-04 — Penutupan acceptance Tahap 14
+
+- Pengguna mengonfirmasi langsung bahwa keenam skenario `DEMO-01`–`DEMO-06` telah dijalankan dan semuanya lulus. Tahap 14 berstatus `VERIFIED` dan siap untuk checkpoint Git.
+- Pembaruan ini mencatat hasil acceptance di dokumentasi. Bukti regresi dan audit teknis tetap mengacu pada finalisasi sebelumnya. Daftar kandidat cocok satu per satu dengan 39 path yang telah diaudit dari `0cedd71` dan staging kosong.
+- Tahap 15 Final Release dan Presentasi menjadi target setelah checkpoint Tahap 14 berhasil.
 
 ## 8. Format pencatatan pekerjaan selanjutnya
 

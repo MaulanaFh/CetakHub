@@ -1,0 +1,13 @@
+flowchart LR
+    browser["Browser"] --> routes["Named routes Laravel"]
+    routes --> middleware["Web, CSRF, autentikasi dan validasi sesi"]
+    middleware --> guards["Policy dan Gate"]
+    guards --> controller["Controller dan Form Request"]
+    controller --> blade["Blade, komponen dan aset Vite"]
+    blade --> browser
+    controller --> service["Service bisnis dan agregat"]
+    service --> eloquent["Model Eloquent"]
+    eloquent --> database["MariaDB InnoDB"]
+    service --> disk["Storage privat desain"]
+    demo["Artisan seed-demo"] --> target["Guard env, skema, akun dan storage demo"]
+    target --> service
